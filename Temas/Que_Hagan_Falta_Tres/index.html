@@ -1,0 +1,290 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Que hagan falta tres
+
+La combinación de una caja fuerte la sabe una persona, y esa persona puede irse, ponerse enferma o vaciarla. Si la saben cinco, cualquiera de las cinco puede vaciarla. Lo que se quiere es otra cosa: que hagan falta **tres** de las cinco, las que sean, y que dos juntas no puedan hacer nada. Se puede, y la solución cabe en una frase que ya conocemos: por dos puntos pasa una sola recta, pero por uno pasan infinitas.
+
+## El problema
+
+!!!note: La caja de las cinco llaves
+   Cinco personas guardan entre todas la combinación de una caja. Tiene que poder abrirse cuando se junten tres **cualesquiera**, y dos no tienen que poder averiguar nada. **¿Qué le damos a cada una?**
+
+Primera idea: partir la combinación en trozos y repartirlos. Con seis cifras y tres personas, dos cifras cada una. Pero entonces dos personas juntas ya saben cuatro, y solo les faltan cien intentos. Un trozo de un secreto es **parte del secreto**.
+
+## La idea
+
+:::pieza llaves
+
+El secreto es la altura de la curva en el cero. Pulsa los números para juntar partes. Con dos, mueve el deslizador: hay una curva para **cada** secreto. Añade una tercera.
+
+!!!observacion: La idea
+   Con menos partes de las necesarias, todos los secretos siguen siendo posibles. No es que queden pocos: quedan **todos**, y ninguno con ventaja.
+
+## Experimentar
+
+!!!code: Pruébalo: repartir entre cinco
+   El secreto es el número $7$. Usamos restos de un primo pequeño, $31$, para poder mirarlo todo.
+
+   ~~~~ Julia live
+   include("Reparto.jl")
+   azar = MersenneTwister(1)
+   p = 31
+   partes = repartir(7, 3, 5, p; azar)
+   println("partes: ", partes)
+   for quienes in ([1, 2, 3], [1, 3, 5], [2, 4, 5])
+       println("se juntan $quienes → ", juntar(partes[quienes], p))
+   end
+   println("solo la 1 y la 2, como si bastaran → ",
+           juntar(partes[[1, 2]], p))
+   ~~~~
+
+!!!code: Pruébalo: qué saben dos
+   Probamos los $31^3$ polinomios, y nos quedamos con los que pasan por las partes $1$ y $2$. ¿Qué secreto esconde cada uno?
+
+   ~~~~ Julia live
+   con_dos = posibles(partes[[1, 2]], 3, p)
+   println("con dos partes, para cada secreto de 0 a 30: ",
+           [con_dos[s] for s in 0:p-1])
+   con_tres = posibles(partes[[1, 2, 5]], 3, p)
+   println("con tres:  ", [con_tres[s] for s in 0:p-1])
+   con_una = posibles(partes[[1]], 3, p)
+   println("con una:   ", unique(values(con_una)), " para cada uno")
+   ~~~~
+
+Con dos partes hay exactamente un polinomio por secreto. ¿Es casualidad?
+
+## La teoría
+
+### El reparto
+
+!!!def:#shamir Reparto de Shamir
+   Para repartir un secreto $s$ entre $n$ personas de modo que hagan falta $k$, se elige un primo $p$ mayor que $n$ y que cualquier secreto. Se **sortean** $a_1, \dots, a_{k-1}$ entre $0$ y $p - 1$, y se forma
+   $$f(x) = s + a_1 x + a_2 x^2 + \dots + a_{k-1} x^{k-1}.$$
+   La persona $i$ recibe $f(i)$, con restos de $p$. El secreto es $f(0)$.
+
+!!!teorema:#bastan Con $k$ basta
+   Con $k$ partes cualesquiera se recupera el secreto.
+
+!!!demo: Demostración
+   Son $k$ puntos de un polinomio de grado menor que $k$, y por ellos [pasa uno solo](../Una_Mancha_en_el_Codigo/index.html#la_teor%C3%ADa/pocos_ceros). Se calcula, y se mira en $0$.
+
+!!!teorema:#nada Con $k - 1$, nada
+   Quien tenga $k - 1$ partes no sabe **nada** del secreto: para esa persona, cada valor sigue siendo tan probable como antes de verlas.
+
+!!!demo: Demostración
+   Fijamos las $k - 1$ partes y suponemos que el secreto es $s'$. Tenemos entonces $k$ puntos: las partes y $(0, s')$. Por ellos pasa exactamente **un** polinomio de grado menor que $k$. Es decir, a cada secreto $s'$ le corresponde una sola elección de los $a_i$ que da esas partes. Como los $a_i$ se sortean entre $p^{k-1}$ listas igual de probables,
+   $$P(\text{esas partes} \mid s') = \frac{1}{p^{k-1}}$$
+   para todo $s'$. No depende del secreto. Con la regla de Bayes, igual que en el [cuaderno de un solo uso](../Un_Secreto_Perfecto/index.html#la_teor%C3%ADa/qu%C3%A9_es_no_decir_nada), verlas no cambia nada.
+
+Es un secreto **perfecto**: no depende de lo rápido que se calcule. Con $k = n = 2$ es el cuaderno de un solo uso disfrazado: la primera parte, $f(1)$, es un número sorteado, y la segunda es $2f(1) - s$, el secreto restado de un número que no se conoce sin la otra parte.
+
+### Lo que ocupa cada parte
+
+!!!teorema:#tamano Una parte ocupa lo que el secreto
+   En cualquier reparto en el que $k - 1$ partes no digan nada y $k$ lo digan todo, cada parte tiene al menos tanta entropía como el secreto.
+
+!!!demo: Demostración
+   Tomamos $k - 1$ partes, $T$, y una más, $S_i$. Con $T$ no se sabe nada: $H(S \mid T) = H(S)$. Con $T$ y $S_i$, todo: $H(S \mid T, S_i) = 0$. La diferencia es lo que $S_i$ cuenta de $S$ cuando ya se conoce $T$, y no puede contar más de lo que ella misma tiene:
+   $$H(S) = H(S \mid T) - H(S \mid T, S_i) = H(S_i \mid T) - H(S_i \mid T, S) \le H(S_i).$$
+
+El reparto de Shamir da a cada persona un número entre $0$ y $p - 1$, lo mismo que ocupa el secreto. No se puede ahorrar nada [@shamir1979].
+
+### Sumar sin enseñar
+
+!!!teorema:#suma Las partes se suman
+   Si $f$ reparte $s$ y $g$ reparte $t$, las sumas $f(i) + g(i)$ son un reparto de $s + t$.
+
+!!!demo: Demostración
+   $f + g$ es un polinomio de grado menor que $k$, vale $f(i) + g(i)$ en $i$, y en $0$ vale $s + t$. Sus demás coeficientes son sumas de números sorteados, así que también están sorteados.
+
+Parece una curiosidad, y es una herramienta: se puede calcular con secretos **sin destaparlos**.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: cuánto ganan, sin decirlo
+   Cuatro personas quieren saber su sueldo medio, sin que nadie sepa el de otra. Cada una reparte el suyo entre las cuatro, cada cual suma lo que recibe, y solo se enseñan las sumas.
+
+   ~~~~ Julia live
+   P = 1_000_003
+   sueldos = [1450, 2100, 1800, 3050]
+   repartos = [repartir(s, 4, 4, P; azar) for s in sueldos]
+   println("lo que ve la persona 1: ", [r[1][2] for r in repartos])
+   sumas = [(i, sum(r[i][2] for r in repartos) % P) for i in 1:4]
+   println("lo que se enseña:       ", last.(sumas))
+   println("suma: ", juntar(sumas, P), ", media: ",
+           juntar(sumas, P) / 4, " (de verdad, ", sum(sueldos) / 4, ")")
+   ~~~~
+
+### Romper una hipótesis: que los números den la vuelta
+
+¿Hacen falta los restos? Con números corrientes la recta es la misma. Probemos: un secreto entre $0$ y $20$, y una pendiente sorteada entre $0$ y $10$, para que hagan falta dos.
+
+!!!code: Pruébalo: sin restos
+   ~~~~ Julia live
+   s, a = 3, 4
+   parte = s + 5a                     # la de la persona número 5
+   quedan = [x for x in 0:20
+             if (parte - x) % 5 == 0 && 0 <= (parte - x) ÷ 5 <= 10]
+   println("la persona 5 tiene un $parte: el secreto está en ", quedan)
+   ~~~~
+
+De $21$ secretos quedan cuatro, y con una sola parte. El dato que delata es que $\text{parte} - s$ tiene que ser múltiplo de $5$ y no pasarse de $50$. Con restos de un primo **todo** número es múltiplo de $5$, y ninguno es grande.
+
+### Romper otra: que la pendiente se sortee entera
+
+A alguien le parece mal que la pendiente pueda ser $0$, porque entonces todas las partes son iguales al secreto. La quita del sorteo.
+
+!!!code: Pruébalo: quitar el cero
+   ~~~~ Julia live
+   for quita in (false, true)
+       ven = [mod(s + 1a, 7) for s in 0:6, a in (quita ? 1 : 0):6]
+       println(quita ? "sin el 0: " : "con el 0: ", "si la parte 1 ",
+               "es un 4, el secreto puede ser ",
+               [s for s in 0:6 if 4 in ven[s+1, :]])
+   end
+   ~~~~
+
+Al quitar el cero, cada persona sabe que el secreto **no es** su parte. Es muy poco, pero ya no es nada. En la demostración hacía falta que *todas* las listas de coeficientes fueran posibles.
+
+### Romper una más: que nadie mienta
+
+Si se juntan tres y una da un número falso, sale un secreto falso, y nadie lo nota. Peor: la que miente conoce su parte buena, y con lo que han dicho las otras puede calcular el secreto para ella sola. Si se juntan **más** de tres hay remedio, porque las partes son un código de Reed y Solomon: con cuatro se nota que hay una falsa, y con cinco se corrige.
+
+!!!code: Pruébalo: cinco partes, una falsa
+   ~~~~ Julia live
+   falsas = last.(partes)
+   falsas[4] = mod(falsas[4] + 9, p)
+   println("1, 2 y 4 obtienen ",
+           juntar(collect(zip(1:5, falsas))[[1, 2, 4]], p))
+   println("las cinco, corrigiendo: ", corregir(1:5, falsas, 3, p)[1])
+   ~~~~
+
+## Resultados
+
+| Partes juntas | Qué se sabe del secreto |
+|---|---|
+| menos de $k$ | nada: $0$ bits |
+| $k$ | todo |
+| $k + 2t$, con $t$ falsas | todo |
+
+| Para que el reparto sea perfecto | |
+|---|---|
+| tamaño de cada parte | al menos el del secreto |
+| los coeficientes | sorteados entre **todos** los restos |
+
+## De vuelta a la caja
+
+Se elige un primo mayor que un millón. El término independiente es la combinación. Se sortean dos números más y a cada persona se le da el valor de la parábola en su número. Tres cualesquiera la recuperan. Dos no saben más que quien pasa por la calle.
+
+Y si alguien se va, se pueden **cambiar las partes sin cambiar la combinación**: se reparte un cero entre quienes se quedan, cada persona lo suma a su parte y **borra la vieja**. La parte de quien se fue ya no encaja con las demás.
+
+## Más allá de la caja
+
+### Dos inventos a la vez
+
+En 1979, Adi Shamir y George Blakley publicaron la idea cada uno por su lado [@shamir1979; @blakley1979]. Blakley usaba planos: tres planos se cortan en un punto, y el secreto es una de sus coordenadas. El artículo de Shamir ocupa dos páginas.
+
+### Calcular entre personas que no se fían
+
+Sumar partes es sumar secretos. **Multiplicar** también se puede, con más trabajo, y con sumas y productos se calcula cualquier cosa. Así, varios hospitales pueden sacar una estadística conjunta sin enseñarse los historiales, y se puede hacer una subasta en la que solo se conozca quién gana.
+
+### Dónde se usa
+
+La clave que firma la lista de nombres de internet se guarda con aparatos que se reactivan entre varias personas de distintos países. Y muchos programas que guardan claves las parten así entre varios servidores: entrar en uno no sirve de nada.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que con dos partes de tres hay justo una curva para cada secreto.
+
+!!!note: Lo que dio la teoría
+   - **Un secreto perfecto y repartido**, con lo que ya sabíamos de polinomios.
+   - **Que no se puede hacer con partes más pequeñas**.
+   - **Que se puede calcular con ellas** sin juntarlas.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un secreto bien repartido no está a trozos: o están las partes que hacen falta, o no hay nada**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-todos Que hagan falta todas
+   El reparto más simple: las $n - 1$ primeras partes se sortean, y la última es lo que falta para que **la suma de todas** sea el secreto. Escribe la función que calcula la última parte (restos de `p`).
+
+   ~~~~ Julia live ejercicio
+   function ultima_parte(secreto, sorteadas, p)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   ultima_parte(7, [3, 2], 10) == 2
+   ultima_parte(0, [9, 9], 10) == 2
+   ultima_parte(5, Int[], 10) == 5
+   ultima_parte(1, [4], 7) == 4
+   ~~~~
+
+   ~~~~ Julia solucion
+   function ultima_parte(secreto, sorteadas, p)
+       return mod(secreto - sum(sorteadas; init = 0), p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-dos-puntos Con dos partes
+   Para un reparto en el que hacen falta dos, recupera el secreto a partir de las partes `(i, y)` y `(j, z)`, con restos de `p`. (`invmod(a, p)` da el inverso.)
+
+   ~~~~ Julia live ejercicio
+   function secreto_de_dos(i, y, j, z, p)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   secreto_de_dos(1, 5, 2, 7, 11) == 3
+   secreto_de_dos(2, 7, 1, 5, 11) == 3
+   secreto_de_dos(1, 0, 3, 0, 11) == 0
+   secreto_de_dos(2, 4, 5, 3, 7) == 0
+   secreto_de_dos(3, 6, 4, 6, 13) == 6
+   ~~~~
+
+   ~~~~ Julia solucion
+   function secreto_de_dos(i, y, j, z, p)
+       pendiente = (z - y) * invmod(mod(j - i, p), p)
+       return mod(y - pendiente * i, p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-grupos Quién puede abrir
+   No siempre vale cualquier grupo. Se da una lista de grupos **mínimos** que pueden abrir, y un grupo de personas. Di si ese grupo puede.
+
+   ~~~~ Julia live ejercicio
+   function pueden(grupo, minimos)
+       return false   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   pueden([1, 2], [[1, 2], [3]]) == true
+   pueden([4, 3], [[1, 2], [3]]) == true
+   pueden([1, 4], [[1, 2], [3]]) == false
+   pueden(Int[], [[1]]) == false
+   pueden([2, 5, 1], [[1, 2]]) == true
+   ~~~~
+
+   ~~~~ Julia solucion
+   function pueden(grupo, minimos)
+       return any(all(x in grupo for x in m) for m in minimos)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-directora La directora vale por dos
+   Hacen falta tres empleados, o la directora y uno. ¿Cómo se consigue con el reparto de Shamir, sin inventar nada nuevo?
+
+!!!ejercicio:#ej-tres-grupos Una regla rara
+   Pueden abrir Ana y Bruno juntos, o Carla y Diego juntos, y nadie más. Diseña un reparto. ¿Cuántas partes guarda cada persona? ¿Se puede hacer algo así con **cualquier** lista de grupos?
+
+!!!ejercicio:#ej-refrescar Partes nuevas, secreto viejo
+   Demuestra que, si a las partes se les suma un reparto del $0$, el secreto no cambia, y que quien tenga $k - 1$ partes viejas y una nueva no sabe nada.
+
+## Referencias
+
+<div class="referencias" data-lecturas="shamir1979,katz2020"></div>

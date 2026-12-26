@@ -1,0 +1,314 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Un candado abierto
+
+Bruno fabrica muchos candados iguales, se queda la llave y reparte los candados, abiertos, por toda la ciudad. Quien quiera mandarle algo lo mete en una caja, cierra un candado y la envía. Ni siquiera quien la ha cerrado puede volver a abrirla. En este capítulo hacemos ese candado **con un número**. Es el producto de dos primos, y lo único que lo protege es que nadie sabe separar deprisa lo que cualquiera multiplica en un momento.
+
+## El problema
+
+!!!note: Cerrar sin poder abrir
+   Bruno quiere que cualquiera le pueda escribir en secreto, sin haber hablado antes. Para eso publica **cómo se cifra**, con todo detalle. **¿Puede alguien saber cifrar y no saber descifrar?**
+
+Con la suma de una clave es imposible: quien sabe sumarla sabe restarla. Hace falta una operación cuya vuelta atrás necesite un dato que no se publica.
+
+## La idea
+
+:::pieza candado
+
+Cada raya lleva un mensaje a su cifrado: su cubo, con restos de $n$. Si el dibujo no junta dos rayas en un mismo punto, hay vuelta atrás. Cambia los primos y busca unos con los que el candado **no** funcione.
+
+!!!observacion: La idea
+   Elevar al cubo desordena los números, y elevar a otro exponente los vuelve a ordenar. Para saber cuál es ese otro hacen falta los **dos primos**, y lo que se publica es solo su producto.
+
+## Experimentar
+
+!!!code: Pruébalo: un candado pequeño
+   ~~~~ Julia live
+   include("Rsa.jl")
+   publica, privada = fabricar_llaves(5, 11, 3)
+   println("candado: ", publica, "   llave: ", privada)
+   for m in (2, 7, 8, 30)
+       c = cerrar(m, publica)
+       println("$m → $c → ", abrir(c, privada))
+   end
+   println("¿vuelven todos? ", all(abrir(cerrar(m, publica), privada)
+                                   == m for m in 0:54))
+   ~~~~
+
+La llave es $27$. ¿De dónde sale? Antes de verlo, midamos lo que cuesta abrir el candado por la fuerza.
+
+!!!code: Pruébalo: multiplicar y separar
+   Separamos $n = p\,q$ buscando su divisor más pequeño.
+
+   ~~~~ Julia live
+   using Printf
+   println("            n     pasos")
+   for k in 2:6
+       p = siguiente_primo(10^k)
+       q = siguiente_primo(37 * 10^(k - 1))
+       _, pasos = factor_tanteo(p * q)
+       @printf("%13d %9d\n", p * q, pasos)
+   end
+   ~~~~
+
+Con dos cifras más en $n$, diez veces más pasos. Multiplicar cuesta siempre un momento.
+
+## La teoría
+
+### La llave
+
+!!!lema:#bezout Bezout
+   Si $d$ es el máximo común divisor de $a$ y $b$, hay enteros $x$ e $y$ con $a x + b y = d$. Si no comparten divisores, $a$ tiene un inverso con restos de $b$.
+
+!!!demo: Demostración
+   Es el algoritmo de Euclides mirado al revés. Si $b = 0$, $d = a$, y vale $x = 1$, $y = 0$. Si no, dividimos: $a = b c + r$. El máximo común divisor de $b$ y $r$ es el mismo, y para ellos, que son más pequeños, ya tenemos $b x' + r y' = d$. Entonces $b x' + (a - b c)\, y' = d$, es decir, $a\, y' + b\,(x' - c\, y') = d$.
+
+   Si $d = 1$, $a x + b y = 1$ dice que $a x \equiv 1 \pmod b$.
+
+!!!def:#rsa Las llaves de RSA
+   Se eligen dos primos distintos, $p$ y $q$, y un $e$ que no comparta divisores con $(p-1)(q-1)$. Con $n = pq$:
+   - la **llave pública** es $(n, e)$, y se cifra $c \equiv m^e \pmod n$;
+   - la **llave privada** es $d$, con $e\, d \equiv 1 \pmod{(p-1)(q-1)}$, y se descifra $c^d$.
+
+!!!teorema:#rsa-bien El candado se abre
+   Para todo $m$ entre $0$ y $n - 1$, $(m^e)^d \equiv m \pmod n$.
+
+!!!demo: Demostración
+   $e\,d = 1 + k (p-1)(q-1)$ para algún $k$. Miramos primero los restos de $p$. Si $m$ no es múltiplo de $p$, por el [pequeño teorema de Fermat](../Ponerse_de_Acuerdo_a_Gritos/index.html#la_teor%C3%ADa/dar_vueltas)
+   $$m^{ed} = m \cdot \left(m^{p-1}\right)^{k(q-1)} \equiv m \cdot 1 \pmod p.$$
+   Si $m$ es múltiplo de $p$, los dos lados dan resto $0$. Lo mismo ocurre con $q$. Así que $m^{ed} - m$ es múltiplo de $p$ y de $q$, y, como son primos distintos, de $n$.
+
+Con $5$ y $11$, $(p-1)(q-1) = 40$, y $3 \cdot 27 = 81 = 1 + 2 \cdot 40$.
+
+### Lo que guarda la llave
+
+Eva tiene $n$ y $e$. Si separa $n$, calcula $(p-1)(q-1)$ y después $d$, igual que Bruno. ¿Y si encontrara $(p-1)(q-1)$ sin separar $n$?
+
+!!!teorema:#equivale Saber las vueltas es saber los primos
+   Conocidos $n$ y $v = (p-1)(q-1)$, se calculan $p$ y $q$.
+
+!!!demo: Demostración
+   $v = pq - p - q + 1$, luego $p + q = n + 1 - v$. Con la suma y el producto, $p$ y $q$ son las soluciones de $x^2 - (n + 1 - v)\,x + n = 0$.
+
+También se sabe que con $d$ se pueden sacar los primos. Lo que **no** se sabe es si se puede leer un mensaje suelto sin nada de eso. Nadie ha encontrado cómo, ni ha demostrado que no se pueda [@boneh1999].
+
+### Separar mejor que probando
+
+!!!teorema:#fermat-cuadrados El método de Fermat
+   Si $n = pq$ es impar, con $p < q$, entonces $n = a^2 - b^2$, con $a = \frac{p+q}{2}$ y $b = \frac{q-p}{2}$. Probando $a$ desde $\lceil\sqrt n\,\rceil$ se encuentra en
+   $$\frac{p+q}{2} - \lceil\sqrt n\,\rceil + 1$$
+   pasos.
+
+!!!demo: Demostración
+   $a^2 - b^2 = (a+b)(a-b) = q\,p$. Y toda manera de escribir $n$ como $a^2 - b^2$ da una factorización. Con dos primos hay solo dos: esa y $1 \cdot n$, que tiene $a = \frac{n+1}{2}$, mucho mayor. La primera que aparece es la buena.
+
+Si los dos primos se parecen, son **poquísimos** pasos. El otro método necesita suerte, pero la suerte está de su parte.
+
+!!!teorema:#rho La idea del método rho
+   Se sortean números, uno tras otro, y se miran con restos de $p$, un factor de $n$ que no conocemos. Hacia los $\sqrt p$ números, es de esperar que haya dos, $x$ e $y$, con el mismo resto. Entonces $p$ divide a $x - y$, y el máximo común divisor de $x - y$ y $n$ lo descubre, salvo que $x$ e $y$ coincidan también con restos de $n$, que es mucho más raro.
+
+!!!demo: Demostración
+   Con $k$ números hay $\frac{k(k-1)}{2}$ parejas, y cada una coincide con probabilidad $\frac1p$. La media de coincidencias llega a $1$ cuando $k$ es de alrededor de $\sqrt{2p}$. Es lo mismo que pasa con los cumpleaños en un grupo de gente.
+
+Pollard hizo dos cosas más: no sortea, sino que usa $x \to x^2 + 1$, que parece un sorteo, y no guarda los números, porque una lista así acaba dando vueltas, y dos que avanzan a distinta velocidad se encuentran [@pollard1975]. Que esa lista se porte como un sorteo se ve, pero no está demostrado.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la raíz de la raíz
+   ~~~~ Julia live
+   println("            p     pasos      √p")
+   for k in 3:9
+       p = siguiente_primo(10^k)
+       q = siguiente_primo(37 * 10^(k - 1))
+       f, pasos = factor_rho(Int128(p) * q)
+       @printf("%13d %9d %7d\n", p, pasos, isqrt(p))
+   end
+   ~~~~
+
+Un número de $19$ cifras, en menos de treinta mil pasos. Probando divisores habrían sido mil millones.
+
+!!!code: Pruébalo: un candado de verdad
+   Dos primos de ciento cincuenta cifras.
+
+   ~~~~ Julia live
+   using Random
+   azar = MersenneTwister(1)
+   primo(cifras) = siguiente_primo(rand(azar, big(10)^(cifras - 1):
+                                              big(10)^cifras) | 1)
+   p, q = primo(150), primo(150)
+   publica, privada = fabricar_llaves(p, q, 65537)
+   c = cerrar(a_numero("NOS VEMOS EN LA FUENTE"), publica)
+   println("n tiene ", ndigits(publica.n), " cifras")
+   println("cifrado: ", string(c)[1:50], "…")
+   println("abierto: ", a_mensaje(abrir(c, privada)))
+   ~~~~
+
+El método rho necesitaría unos $10^{75}$ pasos.
+
+### Romper una hipótesis: primos que se parecen
+
+!!!code: Pruébalo: dos primos vecinos
+   Para ahorrar trabajo, alguien busca un primo de cien cifras, y luego el siguiente.
+
+   ~~~~ Julia live
+   p = primo(100)
+   q = siguiente_primo(p + 2)
+   f, pasos = factor_fermat(p * q)
+   println("pasos: ", pasos, "; separado: ", f == p)
+   ~~~~
+
+Doscientas cifras, y cae a la primera. El [[#rsa-bien]] sigue siendo cierto y el candado abre y cierra bien. Lo que falla es que haga **difícil** separar $n$: los primos tienen que elegirse por separado.
+
+### Romper otra: mensajes que se pueden adivinar
+
+!!!code: Pruébalo: ¿SÍ o NO?
+   Eva no sabe abrir, pero sabe **cerrar**, como todo el mundo.
+
+   ~~~~ Julia live
+   pasa_por_el_cable = cerrar(a_numero("NO"), publica)
+   for intento in ("SI", "NO")
+       igual = cerrar(a_numero(intento), publica) == pasa_por_el_cable
+       println("¿sería $intento? ", igual)
+   end
+   m = 123456                        # y con exponente 3, algo peor
+   pub3, _ = fabricar_llaves(big(10)^40 + 121, big(10)^41 + 109, 3)
+   println("raíz cúbica del cifrado: ", cbrt(Float64(cerrar(m, pub3))))
+   ~~~~
+
+El mismo mensaje da siempre el mismo cifrado: Eva cifra los que se imagina y compara. Y si $m^3$ es menor que $n$, no se da ni una vuelta: basta la raíz cúbica. Por eso, en la práctica, al mensaje se le añade relleno **sorteado** antes de elevar. RSA tal y como lo hemos escrito es la pieza, no el cifrado.
+
+## Resultados
+
+| Para separar $n = pq$, con $p$ el menor | Pasos |
+|---|---|
+| probando divisores | $p$ |
+| Fermat | $\frac{p+q}{2} - \sqrt n$ |
+| rho | unos $\sqrt p$ |
+| el mejor conocido | bastante menos, pero sigue sin bastar |
+
+| Se conoce | Se puede |
+|---|---|
+| $n$ y $e$ | cerrar |
+| $d$ | abrir |
+| $p$ y $q$, o $(p-1)(q-1)$ | calcular $d$ |
+
+## De vuelta al candado
+
+**Se puede cifrar sin saber descifrar.** Lo que Bruno publica es un número y un exponente. Lo que se guarda, otro exponente que se calcula en un momento si se conocen los primos. En 2019 se separó uno de $240$ cifras, con un trabajo de unos novecientos años de un solo procesador [@boudot2020], y al poco el mismo equipo llegó a $250$. Los candados de hoy tienen más de seiscientas.
+
+En la práctica, el candado se usa para mandar una **clave**, y con ella se cifra lo demás con un método rápido. O ni eso: el [acuerdo a gritos](../Ponerse_de_Acuerdo_a_Gritos/index.html) lo ha ido sustituyendo.
+
+## Más allá del candado
+
+### Al revés: firmar
+
+Las dos llaves se deshacen una a otra en cualquier orden. Si Bruno eleva un mensaje a su exponente **privado**, cualquiera puede comprobarlo con el público, pero, dado el mensaje, solo Bruno sabe hacerlo. Es una firma. Le falta un detalle: cualquiera puede elegir primero la firma y ver qué mensaje sale, un galimatías. Por eso no se firma el mensaje, sino su **huella**, que es el [capítulo siguiente](../La_Huella_de_un_Fichero/index.html).
+
+### Quién lo inventó
+
+Se publicó en 1977 y 1978, y lleva las iniciales de Rivest, Shamir y Adleman [@rivest1978]. En 1997 se supo que, en 1973, Clifford Cocks había tenido la misma idea trabajando para el servicio secreto británico. La guardaron, y no la usaron.
+
+### Un ordenador distinto
+
+En 1994, Peter Shor encontró un método rápido para separar números, y también para el logaritmo discreto. Necesita un ordenador cuántico, mucho mayor que los que hay [@shor1997]. Si llega a haberlo, todo lo de este capítulo y el anterior deja de servir. Ya se están cambiando los candados por otros. Se cuenta en [Más allá de los secretos](../Mas_Alla_de_los_Secretos/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que multiplicar cuesta lo mismo de siempre y separar cuesta diez veces más por cada dos cifras.
+
+!!!note: Lo que dio la teoría
+   - **Por qué abre**: el pequeño teorema de Fermat, dos veces.
+   - **Qué hay que esconder**: los primos y lo que los delata, $d$ y $(p-1)(q-1)$.
+   - **Qué primos no valen**, y por qué a la pieza le falta el azar.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **se puede enseñar a todo el mundo a cerrar sin enseñar a nadie a abrir**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-llave Calcular la llave
+   Dados los dos primos y el exponente público, busca el privado: el $d$ entre $1$ y $(p-1)(q-1)$ con $e\,d \equiv 1$. Si no lo hay, `0`.
+
+   ~~~~ Julia live ejercicio
+   function llave_privada(p, q, e)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   llave_privada(5, 11, 3) == 27
+   llave_privada(11, 17, 3) == 107
+   llave_privada(7, 11, 3) == 0
+   llave_privada(3, 5, 7) == 7
+   llave_privada(61, 53, 17) == 2753
+   ~~~~
+
+   ~~~~ Julia solucion
+   function llave_privada(p, q, e)
+       v = (p - 1) * (q - 1)
+       for d in 1:v-1
+           e * d % v == 1 && return d
+       end
+       return 0
+   end
+   ~~~~
+
+!!!ejercicio:#ej-vueltas De las vueltas a los primos
+   Conocidos $n = pq$ y $v = (p-1)(q-1)$, devuelve los dos primos, de menor a mayor. No hace falta probar divisores.
+
+   ~~~~ Julia live ejercicio
+   function los_primos(n, v)
+       return (1, n)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   los_primos(55, 40) == (5, 11)
+   los_primos(6, 2) == (2, 3)
+   los_primos(3233, 3120) == (53, 61)
+   los_primos(1_000_036_000_099, 1_000_034_000_064) == (1_000_003, 1_000_033)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function los_primos(n, v)
+       s = n + 1 - v
+       r = isqrt(s^2 - 4n)
+       return ((s - r) ÷ 2, (s + r) ÷ 2)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-comun Un primo repetido
+   Dos personas han hecho sus candados con un sorteo malo, y comparten **un** primo. Dados `n1` y `n2`, devuelve los tres primos: el común y los otros dos, en ese orden.
+
+   ~~~~ Julia live ejercicio
+   function separar_dos(n1, n2)
+       return (1, n1, n2)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   separar_dos(55, 65) == (5, 11, 13)
+   separar_dos(77, 91) == (7, 11, 13)
+   separar_dos(1009 * 2003, 3001 * 2003) == (2003, 1009, 3001)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function separar_dos(n1, n2)
+       p = gcd(n1, n2)
+       return (p, n1 ÷ p, n2 ÷ p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-quietos Mensajes que no se mueven
+   Con cualquier candado, $0$, $1$ y $n - 1$ se cifran como ellos mismos ($e$ es impar). Demuestra que con $e = 3$ y dos primos impares hay siempre nueve mensajes así. (Mira las soluciones de $m^3 \equiv m$ con cada primo.)
+
+!!!ejercicio:#ej-producto Multiplicar cerrado
+   Demuestra que el producto de dos cifrados es el cifrado del producto. Bruno acepta descifrar cualquier cosa menos el mensaje que Eva quiere leer. ¿Cómo lo consigue Eva?
+
+!!!ejercicio:#ej-tres-iguales La misma nota para tres
+   Ana manda el mismo mensaje a tres personas, con tres candados distintos y $e = 3$. Explica cómo se lee sin separar ningún número. (Con los tres restos se conoce $m^3$ con restos de $n_1 n_2 n_3$.)
+
+## Referencias
+
+<div class="referencias" data-lecturas="rivest1978,boneh1999,hoffstein2014"></div>

@@ -1,0 +1,331 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Escribir con menos
+
+En el código Morse, la E es un punto y la Q son cuatro señales. Alfred Vail lo preparó, según se cuenta, contando los tipos de plomo de una imprenta: las letras de las que había más llevaban las señales más cortas. Mandar un telegrama costaba tiempo, y aquello lo ahorraba. En este capítulo hacemos lo mismo con ceros y unos, y encontramos **el mejor código posible**.
+
+## El problema
+
+!!!note: Un telegrama de ceros y unos
+   Tienes un texto y solo puedes mandar ceros y unos, uno detrás de otro. No hay espacios para separar las letras. **¿Cuál es la manera más corta de escribirlo, si al otro lado tienen que poder leerlo?**
+
+Con $27$ letras y palabras de la misma longitud hacen falta cinco bits por letra. Se puede dar a la E una palabra más corta. Pero cuidado: si la E es `0` y la T es `00`, ¿qué dice `000`?
+
+Morse tenía ese problema, y lo resolvía con silencios. Aquí no hay silencios.
+
+## La idea
+
+:::pieza arbol
+
+Pulsa «Unir los dos menores» hasta el final. Las letras que menos salen se juntan primero, y desde arriba hay que dar más pasos para llegar a ellas: sus palabras son más largas. Prueba los cuatro mensajes. ¿Con cuál se ahorra más? ¿Con cuáles, nada, y por qué?
+
+!!!observacion: La idea
+   Un código que se lee sin separaciones **es** un árbol de preguntas: leer un bit es recibir una respuesta. Escribir corto y preguntar poco son el mismo problema.
+
+## Experimentar
+
+!!!code: Pruébalo: comprimir el Quijote
+   ~~~~ Julia live
+   include("Huffman.jl")
+   using Printf
+
+   libro = collect(quijote())
+   frec = frecuencias(libro)
+   codigo = huffman(frec)
+   for s in ['E', 'A', 'N', 'T', 'Ñ', 'X']
+       @printf("%s  %5.2f %%  %s\n", s, 100frec[s], codigo[s])
+   end
+   bits = codificar(libro, codigo)
+   println()
+   println("letras:      ", length(libro))
+   println("con 5 bits:  ", 5length(libro))
+   println("con Huffman: ", length(bits))
+   println("¿se lee?     ", descodificar(bits, codigo) == libro)
+   ~~~~
+
+Casi una quinta parte menos, y no se ha perdido nada. ¿Y si el código no se elige con cuidado?
+
+!!!code: Pruébalo: tres letras mal elegidas
+   ~~~~ Julia live
+   malo = Dict('A' => "0", 'B' => "01", 'C' => "10")
+   println("«0010» se puede leer así: ", lecturas("0010", malo))
+   for largo in (4, 8, 12, 16)
+       mas = maximum(length(lecturas(string(k; base = 2, pad = largo), malo))
+                     for k in 0:2^largo-1)
+       println("con $largo bits, hasta $mas lecturas")
+   end
+   ~~~~
+
+Las palabras cortas no son gratis: si se dan demasiadas, el mensaje deja de entenderse. ¿Cuántas se pueden dar? ¿Hay una cuenta que diga, antes de intentarlo, si unas longitudes son posibles?
+
+## La teoría
+
+### Leer sin separaciones
+
+!!!def:#prefijo Código prefijo
+   Un código es **prefijo** si ninguna palabra es el principio de otra.
+
+Con un código prefijo no hay dudas ni esperas: en cuanto lo leído es una palabra, es esa. Dibujado como árbol, con el $0$ a la izquierda y el $1$ a la derecha, quiere decir que las letras están **solo en las hojas**.
+
+### Lo que cuesta una palabra corta
+
+Una palabra de longitud $\ell$ ocupa un trozo del árbol: todo lo que cuelga de ella, que ya no se puede usar. La palabra `0` ocupa la mitad. La `10`, un cuarto. En general, $2^{-\ell}$.
+
+!!!teorema:#kraft Desigualdad de Kraft
+   Existe un código prefijo con longitudes $\ell_1, \dots, \ell_n$ si y solo si
+   $$\sum_i 2^{-\ell_i} \le 1.$$
+
+!!!demo: Demostración
+   Si el código existe, es un árbol, y ya vimos con [la moneda que baja por él](../Veinte_Preguntas/index.html#la_teor%C3%ADa/nadie_puede_preguntar_menos) que la suma no pasa de $1$.
+
+   Al revés: ordenemos las longitudes de menor a mayor y repartamos el intervalo de $0$ a $1$. A la primera palabra le damos el trozo $[0, 2^{-\ell_1})$; a la segunda, el siguiente, de longitud $2^{-\ell_2}$; y así. Caben, porque la suma no pasa de $1$. Cada trozo empieza en un múltiplo de su propia longitud, porque los anteriores eran iguales o mayores y sus longitudes son potencias de dos. Entonces, el principio de cada trozo, escrito en base dos con $\ell_i$ cifras, es su palabra. Dos trozos no se pisan, así que ninguna palabra es el principio de otra.
+
+¿Y si se busca un código que no sea prefijo, pero que se entienda? Los hay: `0`, `01`, `11` se lee sin dudas, aunque a veces hay que llegar al final para saber qué decía el principio. Tampoco así se gana nada.
+
+!!!teorema:#mcmillan McMillan
+   Si todo mensaje se puede leer de una sola manera, las longitudes cumplen también $\sum_i 2^{-\ell_i} \le 1$.
+
+!!!demo: Demostración
+   Llamemos $K$ a la suma y $L$ a la palabra más larga. Al multiplicar, $K^m$ es la suma de $2^{-\text{longitud}}$ de **todos** los mensajes de $m$ letras. Un mensaje codificado con $k$ bits aporta $2^{-k}$, y como no hay dos mensajes con los mismos bits, los de $k$ bits son como mucho $2^k$. Todos juntos aportan como mucho $1$. Y $k$ va de $1$ a $mL$, así que
+   $$K^m \le mL \quad \text{para todo } m.$$
+   Si $K$ fuera mayor que $1$, el lado izquierdo crecería mucho más deprisa que el derecho, y en algún momento sería falso.
+
+### Cuánto se puede acortar
+
+!!!teorema:#fuente Entre la entropía y un bit más
+   El mejor código para dos letras o más, de entropía $H$, gasta de media $L$ bits por letra, con
+   $$H \le L < H + 1.$$
+
+!!!demo: Demostración
+   Lo primero es el [mínimo de preguntas](../Veinte_Preguntas/index.html#la_teor%C3%ADa/nadie_puede_preguntar_menos): un código prefijo es una manera de preguntar.
+
+   Para lo segundo basta encontrar uno así de bueno. A cada letra le damos la longitud $\ell_i = \lceil \log_2 \frac1{p_i} \rceil$, su sorpresa redondeada hacia arriba. Entonces $2^{-\ell_i} \le p_i$, la suma no pasa de $1$ y, por el [[#kraft]], el código existe. Y como al redondear se sube menos de $1$, la media sube menos de $1$.
+
+### El mejor de todos
+
+!!!alg:#huffman El código de Huffman
+   Mientras quede más de un grupo:
+
+   1. Coge los dos grupos que menos pesan.
+   2. Únelos en uno, que pesa la suma. Las palabras de uno llevan un `0` delante; las del otro, un `1`.
+
+!!!teorema:#optimo Huffman es óptimo
+   Ningún código que dé una palabra a cada letra y se lea sin dudas gasta menos bits de media.
+
+!!!demo: Demostración
+   Por el [[#mcmillan]], basta mirar códigos prefijo. Sean $x$ e $y$ las dos letras menos frecuentes. En el mejor árbol, la hoja más honda tiene una hermana: si no, se podría quitar su último bit y gastar menos. Las dos hojas más hondas que son hermanas se pueden cambiar por $x$ e $y$ sin empeorar: lo más hondo es donde menos molesta lo menos frecuente. Así que hay un mejor árbol en el que $x$ e $y$ son **hermanas**.
+
+   Al unirlas en una sola letra de peso $p_x + p_y$, el árbol pierde justo $p_x + p_y$ de media, sea el que sea. Por tanto, el mejor árbol para todas las letras es el mejor para una letra menos, con esas dos abiertas al final. Y eso es lo que hace el algoritmo, una y otra vez.
+
+David Huffman lo encontró en 1951, siendo estudiante, como trabajo para no hacer el examen [@huffman1952]. Su profesor, Robert Fano, llevaba tiempo buscando el mejor código, partiendo desde arriba. La clave era empezar **por abajo**.
+
+### Por debajo de un bit por letra
+
+Si una moneda sale cara el $90$ % de las veces, su entropía es $0.47$ bits. Pero un código da al menos un bit a cada tirada. Ese «$+1$» del [[#fuente]] pesa mucho cuando $H$ es pequeña. La salida es dar palabra a **grupos** de letras.
+
+!!!teorema:#bloques Codificar en grupos
+   Codificando grupos de $n$ letras independientes, los bits por letra quedan entre $H$ y $H + \frac1n$.
+
+!!!demo: Demostración
+   La sorpresa de un grupo de letras independientes es la suma de las suyas, así que la entropía del grupo es $nH$. Por el [[#fuente]], el mejor código gasta entre $nH$ y $nH + 1$ bits por grupo. Se divide entre $n$.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la entropía y Huffman
+   ~~~~ Julia live
+   H = entropia(values(frec))
+   L = longitud_media(codigo, frec)
+   @printf("entropía %.4f; Huffman %.4f; Kraft %.3f; prefijo: %s\n",
+           H, L, kraft(codigo), es_prefijo(codigo))
+   ~~~~
+
+!!!code: Pruébalo: una moneda muy trucada, en grupos
+   ~~~~ Julia live
+   moneda = Dict('c' => 0.9, 'x' => 0.1)
+   h = entropia(values(moneda))
+   @printf("entropía: %.4f\n", h)
+   for n in (1, 2, 3, 4, 6, 8, 10)
+       grupo = bloques(moneda, n)
+       porletra = longitud_media(huffman(grupo), grupo) / n
+       @printf("grupos de %2d: %.4f bits por tirada (como mucho, %.4f)\n",
+               n, porletra, h + 1 / n)
+   end
+   ~~~~
+
+Los grupos se acercan al límite, aunque no siempre un paso más mejora: con $8$ sale algo peor que con $6$. Lo que baja sin falta es el techo. Y el último código tiene $1024$ palabras: la tabla crece muy deprisa.
+
+### Romper una hipótesis: un bit que llega mal
+
+Todo lo anterior supone que los bits llegan bien. Cambiemos uno.
+
+!!!code: Pruébalo: un solo bit cambiado
+   ~~~~ Julia live
+   frase = "ENUNLUGARDELAMANCHADECUYONOMBRENOQUIEROACORDARME"
+   b = codificar(frase, codigo)
+   for lugar in (3, 28, 96)
+       roto = b[1:lugar-1] * (b[lugar] == '0' ? "1" : "0") * b[lugar+1:end]
+       println(join(descodificar(roto, codigo)))
+   end
+   ~~~~
+
+Con suerte se estropea una letra. Sin ella, el lector pierde la cuenta de dónde empieza cada palabra y lee disparates. Suele recuperarla por casualidad, pero no siempre pronto. Al quitar todo lo que sobraba hemos quitado también lo que ayudaba a darse cuenta de los errores. Es el precio, y volveremos a él.
+
+### Romper otra: que las letras sean independientes
+
+El [[#bloques]] lo pide, y en un texto no se cumple: tras una Q viene casi siempre una U. En vez de estropear el resultado, eso lo mejora.
+
+!!!code: Pruébalo: parejas de letras de verdad
+   ~~~~ Julia live
+   parejas = [libro[i] * libro[i+1] for i in 1:2:length(libro)-1]
+   fp = frecuencias(parejas)
+   @printf("si fueran independientes: %.3f bits por letra\n", H)
+   @printf("con las parejas que salen: %.3f\n",
+           longitud_media(huffman(fp), fp) / 2)
+   ~~~~
+
+La entropía de las letras sueltas **no** era el límite de un texto. ¿Cuál es entonces? Es la pregunta del capítulo que viene.
+
+## Resultados
+
+| Qué | Resultado |
+|---|---|
+| Longitudes posibles | las que cumplen $\sum 2^{-\ell_i} \le 1$ |
+| Bits por letra, como poco, dando una palabra a cada letra | $H$ |
+| Con el código de Huffman | menos de $H + 1$, y nadie lo mejora |
+| En grupos de $n$ | menos de $H + \frac1n$ |
+| Quijote, letra a letra | $H \approx 4$ bits, contra $5$ |
+
+## De vuelta al telegrama
+
+La manera más corta de escribir un texto letra a letra es el código de Huffman de sus frecuencias, y gasta casi exactamente la entropía. El Quijote se queda en cuatro quintas partes. Quien lo recibe necesita además la tabla del código, que con un texto largo no pesa nada.
+
+Morse, mirado con estos ojos, no estaba mal: gasta más de lo necesario, pero lo hizo sin teoría y para que lo leyera una persona.
+
+Lo que falta es aprovechar que unas letras **ayudan a adivinar** las siguientes.
+
+## Más allá del telegrama
+
+### Dónde está
+
+El código de Huffman es el último paso de los ficheros ZIP y de las fotos JPEG. Antes hay otro que busca repeticiones o quita detalles que no se ven, y Huffman escribe el resultado con pocos bits.
+
+### Sin redondear
+
+El «$+1$» viene de que una palabra tiene un número entero de bits. La **codificación aritmética** lo evita: en vez de dar una palabra a cada letra, da al mensaje entero un trozo del intervalo de $0$ a $1$, tan ancho como su probabilidad, y manda un número que caiga dentro. Se queda a uno o dos bits de la entropía del mensaje **completo**.
+
+### Elegir siempre lo menor
+
+Huffman es un algoritmo voraz: en cada paso hace lo que parece mejor en ese momento. Eso casi nunca basta, y aquí sí. En qué problemas funciona y cómo se demuestra se estudia en *Algoritmos y complejidad*.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Un quinto menos de bits, sin perder nada. Y la sorpresa de que las parejas de letras bajan todavía más.
+
+!!!note: Lo que dio la teoría
+   - **El presupuesto**: cada palabra ocupa $2^{-\ell}$, y hay $1$ para repartir.
+   - **El límite**, que es otra vez la entropía.
+   - **El mejor código**, con la seguridad de que no hay otro mejor.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **cada letra debe ocupar su sorpresa: poco lo frecuente, mucho lo raro**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-kraft ¿Se puede?
+   Dada una lista de longitudes, di si existe un código prefijo con ellas y, si sobra sitio, cuántas palabras **más** de la longitud máxima cabrían. Si no existe, `-1`.
+
+   ~~~~ Julia live ejercicio
+   function sitio_libre(longitudes)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   sitio_libre([1, 2, 3, 3]) == 0
+   sitio_libre([1, 2, 3]) == 1
+   sitio_libre([1, 1, 2]) == -1
+   sitio_libre([2, 2, 4]) == 7
+   sitio_libre([5]) == 31
+   ~~~~
+
+   ~~~~ Julia solucion
+   function sitio_libre(longitudes)
+       L = maximum(longitudes)
+       libre = 2^L - sum(2^(L - l) for l in longitudes)
+       return libre < 0 ? -1 : libre
+   end
+   ~~~~
+
+!!!ejercicio:#ej-leer Leer un código
+   Escribe la lectura de un mensaje con un código prefijo, dado como un diccionario de **palabra a letra**. Si al final sobran bits que no son ninguna palabra, añade un `'?'`.
+
+   ~~~~ Julia live ejercicio
+   function leer(bits, letra_de)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   leer("0100110", Dict("0" => 'A', "10" => 'B', "11" => 'C')) == "ABACA"
+   leer("01001101", Dict("0" => 'A', "10" => 'B', "11" => 'C')) == "ABACA?"
+   leer("", Dict("0" => 'A', "1" => 'B')) == ""
+   leer("111000", Dict("111" => 'S', "000" => 'O')) == "SO"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function leer(bits, letra_de)
+       mensaje, trozo = "", ""
+       for b in bits
+           trozo *= b
+           if haskey(letra_de, trozo)
+               mensaje *= letra_de[trozo]
+               trozo = ""
+           end
+       end
+       return isempty(trozo) ? mensaje : mensaje * '?'
+   end
+   ~~~~
+
+!!!ejercicio:#ej-bits Los bits de Huffman, sin el código
+   Para saber cuántos bits ocupará un mensaje no hace falta construir las palabras: basta sumar lo que pesa cada grupo que se forma. Escríbelo a partir de las veces que sale cada letra (al menos dos letras).
+
+   ~~~~ Julia live ejercicio
+   function bits_totales(veces)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   bits_totales([5, 2, 2, 1, 1]) == 23
+   bits_totales([1, 1]) == 2
+   bits_totales([1, 1, 1, 1, 1, 1, 1, 1]) == 24
+   bits_totales([15, 1]) == 16
+   bits_totales([1, 2, 4, 8]) == 25
+   ~~~~
+
+   ~~~~ Julia solucion
+   function bits_totales(veces)
+       grupos, total = sort(veces), 0
+       while length(grupos) > 1
+           junto = popfirst!(grupos) + popfirst!(grupos)
+           total += junto
+           push!(grupos, junto)
+           sort!(grupos)
+       end
+       return total
+   end
+   ~~~~
+
+!!!ejercicio:#ej-fib El árbol más torcido
+   ¿Qué frecuencias hacen que Huffman dé palabras de longitudes $1, 2, 3, \dots$, tan largas como sea posible? Encuentra las menores, con números enteros, para seis letras. ¿Qué números son?
+
+!!!ejercicio:#ej-tres Con tres señales
+   Repite la desigualdad de Kraft con ceros, unos y doses. ¿Cómo cambia el algoritmo de Huffman? Prueba con cuatro letras igual de frecuentes: hay algo que arreglar.
+
+!!!ejercicio:#ej-muda Un código con huecos
+   Un código para dos letras o más, todas con frecuencia mayor que cero, tiene $\sum 2^{-\ell_i} < 1$. Demuestra que no puede ser el mejor para ninguna frecuencia: siempre se puede acortar alguna palabra.
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,mcmillan1956,cover2005"></div>

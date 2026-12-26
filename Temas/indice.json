@@ -1,0 +1,159 @@
+{
+ "descripcion": "El ÍNDICE del libro: partes y capítulos, en orden. La sección «Contenido» de la portada se genera desde aquí (herramientas/indice/indice.jl; en el panel, página «Contenido»).",
+ "partes": [
+  {
+   "titulo": "Introducción",
+   "banda": true,
+   "capitulos": [
+    {
+     "carpeta": "Introduccion",
+     "titulo": "Introducción",
+     "descripcion": "Adivinar un número, con alguien que a veces miente: el libro entero en pequeño, qué te vas a encontrar, por qué está cada cosa y cómo leerlo",
+     "numerado": false
+    }
+   ]
+  },
+  {
+   "titulo": "Parte I · Lo que dice un mensaje",
+   "capitulos": [
+    {
+     "carpeta": "Veinte_Preguntas",
+     "titulo": "Veinte preguntas",
+     "descripcion": "Adivinar en qué piensa alguien con preguntas de sí o no: qué es un bit, qué es la entropía y por qué nadie puede hacerlo con menos",
+     "numerado": true
+    },
+    {
+     "carpeta": "Escribir_con_Menos",
+     "titulo": "Escribir con menos",
+     "descripcion": "Morse dio a la E un solo punto: códigos que se leen sin espacios, la desigualdad de Kraft y el mejor de todos, el de Huffman",
+     "numerado": true
+    },
+    {
+     "carpeta": "La_Letra_que_Sigue",
+     "titulo": "La letra que sigue",
+     "descripcion": "Un texto al que le faltan letras y se entiende igual: cuánto sobra en un idioma, entropía condicionada y el juego de Shannon",
+     "numerado": true
+    },
+    {
+     "carpeta": "Lo_que_no_se_Puede_Encoger",
+     "titulo": "Lo que no se puede encoger",
+     "descripcion": "¿Se puede comprimir lo ya comprimido? Mensajes típicos, el teorema de codificación de la fuente y por qué ningún compresor puede con todo",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte II · Contra el ruido",
+   "capitulos": [
+    {
+     "carpeta": "La_Letra_del_DNI",
+     "titulo": "La letra del DNI",
+     "descripcion": "Te equivocas en una cifra y el formulario lo sabe: dígitos de control, restos y por qué conviene dividir entre un primo",
+     "numerado": true
+    },
+    {
+     "carpeta": "Encontrar_el_Bit_Estropeado",
+     "titulo": "Encontrar el bit estropeado",
+     "descripcion": "No solo saber que hay un error, sino dónde está: distancia de Hamming, códigos lineales y siete bits que guardan cuatro",
+     "numerado": true
+    },
+    {
+     "carpeta": "Cuanto_Cabe_en_un_Cable",
+     "titulo": "Cuánto cabe en un cable",
+     "descripcion": "Hablar sin errores por un cable que se equivoca: información mutua, capacidad y el teorema más sorprendente de Shannon",
+     "numerado": true
+    },
+    {
+     "carpeta": "Una_Mancha_en_el_Codigo",
+     "titulo": "Una mancha en el código",
+     "descripcion": "Un código QR con una esquina rota se lee igual: polinomios, cuentas en un mundo finito y los códigos de Reed y Solomon",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte III · Esconder",
+   "capitulos": [
+    {
+     "carpeta": "La_Clave_que_se_Repite",
+     "titulo": "La clave que se repite",
+     "descripcion": "Un cifrado que pasó tres siglos por indescifrable, y la cuenta de una tarde que lo abre: Vigenère y el índice de coincidencia",
+     "numerado": true
+    },
+    {
+     "carpeta": "Un_Secreto_Perfecto",
+     "titulo": "Un secreto perfecto",
+     "descripcion": "El único cifrado que no se puede romper, por qué no se puede y por qué casi nadie lo usa: el cuaderno de un solo uso",
+     "numerado": true
+    },
+    {
+     "carpeta": "Una_Maquina_de_Fabricar_Claves",
+     "titulo": "Una máquina de fabricar claves",
+     "descripcion": "Estirar una clave corta hasta que parezca azar: registros de desplazamiento, cómo se delatan y qué hace falta para que no lo hagan",
+     "numerado": true
+    },
+    {
+     "carpeta": "Que_Hagan_Falta_Tres",
+     "titulo": "Que hagan falta tres",
+     "descripcion": "Repartir la combinación de una caja entre cinco personas, de modo que tres la abran y dos no sepan nada: compartir secretos",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Parte IV · Secretos a la vista de todos",
+   "capitulos": [
+    {
+     "carpeta": "Ponerse_de_Acuerdo_a_Gritos",
+     "titulo": "Ponerse de acuerdo a gritos",
+     "descripcion": "Dos personas eligen una clave secreta delante de quien las escucha: Diffie y Hellman, y el logaritmo que nadie sabe calcular",
+     "numerado": true
+    },
+    {
+     "carpeta": "Un_Candado_Abierto",
+     "titulo": "Un candado abierto",
+     "descripcion": "Publicar cómo se cierra sin decir cómo se abre: el teorema de Euler, RSA y lo que cuesta deshacer un producto",
+     "numerado": true
+    },
+    {
+     "carpeta": "La_Huella_de_un_Fichero",
+     "titulo": "La huella de un fichero",
+     "descripcion": "Reconocer un fichero entero por sesenta y cuatro letras: funciones resumen, colisiones, árboles y cadenas de bloques",
+     "numerado": true
+    },
+    {
+     "carpeta": "Demostrar_que_se_Sabe",
+     "titulo": "Demostrar que se sabe",
+     "descripcion": "Convencer a alguien de que conoces un secreto sin contarle nada: conocimiento cero y firmas",
+     "numerado": true
+    }
+   ]
+  },
+  {
+   "titulo": "Apéndices",
+   "capitulos": [
+    {
+     "carpeta": "Matematicas_que_se_Usan",
+     "titulo": "Matemáticas que se usan",
+     "descripcion": "Logaritmos, probabilidad y restos: lo justo, con un ejemplo de cada cosa",
+     "numerado": true,
+     "letra": "A"
+    },
+    {
+     "carpeta": "Bits_en_Julia",
+     "titulo": "Bits en Julia",
+     "descripcion": "Letras, bytes y bits, sumas sin llevar, potencias enormes y huellas: lo que usan los programas del libro",
+     "numerado": true,
+     "letra": "B"
+    },
+    {
+     "carpeta": "Mas_Alla_de_los_Secretos",
+     "titulo": "Más allá de los secretos",
+     "descripcion": "Curvas elípticas, ordenadores cuánticos, la información de un solo mensaje y lo que se esconde fuera de las matemáticas",
+     "numerado": true,
+     "letra": "C"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Introducción
+
+Piensa un número del $0$ al $15$. Te voy a hacer siete preguntas de sí o no. En **una** de ellas, la que quieras, puedes mentir. O en ninguna.
+
+:::pieza mentira
+
+Te diré el número, y también en qué respuesta me has mentido.
+
+## Un libro entero, en pequeño
+
+¿Cuántas preguntas harían falta sin mentiras? Cuatro: cada una parte por la mitad lo que queda, y $16$ se parte por la mitad cuatro veces. Son las cuatro primeras de la pieza. Las otras tres no preguntan nada nuevo. Entonces, ¿para qué están? Contemos.
+
+!!!code: Pruébalo: todo lo que puedes contestar
+   Para cada número, las ocho maneras de responder: sin mentir, o mintiendo en una de las siete.
+
+   ~~~~ Julia live
+   include("Hamming.jl")
+   respuestas = Dict{Vector{Int},Vector{Int}}()
+   for n in 0:15
+       verdad = hamming(reverse(digits(n; base = 2, pad = 4)))
+       for mentira in 0:7
+           dice = copy(verdad)
+           mentira > 0 && (dice[mentira] ⊻= 1)
+           push!(get!(respuestas, dice, Int[]), n)
+       end
+   end
+   println("maneras de contestar: ", length(respuestas))
+   println("¿alguna vale para dos números? ",
+           any(length(v) > 1 for v in values(respuestas)))
+   ~~~~
+
+No se confunden nunca. Las tres preguntas de más están elegidas para que cada mentira deje una marca distinta. ¿Bastaría con seis?
+
+!!!demo: Con seis no se puede
+   Con seis preguntas hay $2^6 = 64$ maneras de contestar. Cada uno de los $16$ números puede dar siete: la verdad, o una mentira en una de las seis. Son $16 \cdot 7 = 112$, y no caben en $64$: habría dos números que darían las mismas respuestas. Con siete, hay $2^7 = 128$ maneras, y hacen falta $16 \cdot 8 = 128$. Caben **justas**.
+
+Ahora imagina que otra persona escucha tus respuestas. Averiguaría el número, igual que yo. Para evitarlo, basta con que tú y yo nos pongamos de acuerdo antes en siete monedas tiradas al aire: donde salió cara, dices lo contrario de lo que toca. Yo lo deshago. Quien escucha oye síes y noes que no significan **nada**.
+
+Ahí está todo el libro. **Medir** cuánto hay que decir. **Añadir** lo justo para que el ruido no estropee nada. Y **quitarle el sentido** para quien no deba enterarse. En los tres casos la respuesta es un número exacto, y se demuestra que no se puede con menos.
+
+Acabas de recorrerlo en pequeño: **un problema, una idea, un experimento y una razón**.
+
+## Qué te vas a encontrar
+
+La **teoría de la información** nació en 1948, en un artículo de Claude Shannon [@shannon1948]. Un año después, Shannon publicó otro sobre los mensajes secretos. No eran dos temas: eran el mismo. En los dos hay alguien que recibe algo y quiere saber qué se dijo. En uno, el enemigo es el ruido. En el otro, el ruido es un amigo, y lo pone uno mismo.
+
+Por eso este libro cuenta las dos cosas juntas. La idea que las une se llama **entropía** y mide algo muy sencillo: cuántas preguntas hacen falta para salir de dudas.
+
+Es un libro de matemáticas, con sus definiciones y sus demostraciones. Pero cada capítulo parte de algo que se entiende sin saber nada, se experimenta con ello, y la teoría llega cuando ya **hace falta**.
+
+### Por qué experimentar
+
+- **Los mensajes están a mano.** Trabajamos con trozos de verdad del *Quijote*: se cuentan sus letras, se comprimen, se estropean y se esconden.
+- **Se puede hacer de enemigo.** La mejor manera de entender un cifrado es romperlo. En este libro se rompen unos cuantos.
+- **Obliga a decidir.** Cuántos bits, con qué clave, cuántos errores. A veces la sorpresa está justo ahí.
+
+### Por qué demostrar
+
+- **Aquí se trata de lo imposible.** «No se puede comprimir más» o «nadie lo puede leer» no se comprueban probando. Que no lo hayamos conseguido no quiere decir nada.
+- **En criptografía, parecer seguro no vale.** Hay cifrados que pasaron siglos por irrompibles. Un experimento no avisa del ataque que a nadie se le ha ocurrido.
+- **Dice de qué depende.** Cada hipótesis es una advertencia. En este libro se rompen a propósito, para ver qué ocurre.
+
+Ninguna de las dos cosas sobra.
+
+## La ruta de cada capítulo
+
+Todos los capítulos siguen el mismo camino.
+
+| Parada | Qué hay |
+|---|---|
+| **El problema** | Una pregunta concreta. Vale la pena apostar antes de seguir. |
+| **La idea** | Una figura para jugar, que funciona sin instalar nada, y la idea central en unas líneas. |
+| **Experimentar** | Programas cortos. Terminan con una pregunta que ellos no pueden contestar. |
+| **La teoría** | Definiciones y teoremas, con su demostración. Cuando una no se da, se dice. |
+| **Verificar** | La teoría contra el experimento. Después se **rompe una hipótesis**, y se mira qué deja de valer. |
+| **Resultados** | Una tabla. Es lo que hay que consultar al volver. |
+| **De vuelta** | La respuesta a la pregunta. |
+| **Más allá** | Dónde más aparece, y lo que no se sabe. |
+| **Qué ganamos** | Qué dio el experimento, qué dio la teoría, y la única idea que hay que recordar. |
+
+Después vienen seis ejercicios, tres de los cuales se corrigen solos, y las referencias.
+
+## Qué hay en cada parte, y por qué está
+
+### Lo que dice un mensaje
+
+*Veinte preguntas, escribir con menos, la letra que sigue, lo que no se puede encoger.*
+
+¿Cuánto **dice** un mensaje? No cuánto ocupa. Se empieza por un juego de adivinar, del que sale la entropía. Con ella se fabrica el mejor código para escribir letra a letra. Luego se mira un idioma, donde casi todo se adivina por lo anterior, y se mide cuánto sobra. El último pone el límite: hasta dónde se puede comprimir, y por qué no más.
+
+### Contra el ruido
+
+*La letra del DNI, encontrar el bit estropeado, cuánto cabe en un cable, una mancha en el código.*
+
+Lo que sobra protege. Primero, para **notar** un error. Después, para saber dónde está y arreglarlo. El tercer capítulo pregunta cuánto se puede proteger, y la respuesta fue una sorpresa para todo el mundo. El cuarto construye los códigos de los QR con algo tan viejo como «por dos puntos pasa una recta».
+
+### Esconder
+
+*La clave que se repite, un secreto perfecto, una máquina de fabricar claves, que hagan falta tres.*
+
+Se rompe un cifrado que parecía irrompible, con lo aprendido en la primera parte. Se construye uno que lo es de verdad, y se demuestra su precio. Se intenta rebajar, y ahí aparece la frontera entre lo imposible y lo **difícil**. El último reparte un secreto entre varias personas, con los polinomios de la segunda parte.
+
+### Secretos a la vista de todos
+
+*Ponerse de acuerdo a gritos, un candado abierto, la huella de un fichero, demostrar que se sabe.*
+
+Hasta aquí había que haberse visto antes para compartir una clave. Desde 1976, no. Estos cuatro capítulos usan cuentas fáciles de hacer y que nadie sabe deshacer: para acordar una clave, para cerrar sin poder abrir, para resumir y para firmar. Juntos son lo que pasa cada vez que se abre una página segura.
+
+### Los apéndices
+
+Son de consulta: [las matemáticas que se usan](../Matematicas_que_se_Usan/index.html), con el lugar donde hacen falta; [bits en Julia](../Bits_en_Julia/index.html), para cambiar los experimentos; y [más allá](../Mas_Alla_de_los_Secretos/index.html), para quien quiera seguir: el programa más corto, las curvas elípticas, los ordenadores cuánticos y todo lo que falla cuando las cuentas están bien.
+
+## Qué no hay, y por qué
+
+- **Programas para proteger algo de verdad.** Los de este libro son para **entender**. Usan números pequeños y un azar que se puede repetir, a propósito. Para guardar un secreto real se usan las herramientas que ya existen y que mucha gente ha intentado romper.
+- **Manuales para atacar sistemas.** Lo que se rompe aquí son cifrados históricos, de juguete, o versiones mal hechas a propósito.
+- **Cómo funciona una moneda digital, o una red.** Se cuenta la pieza matemática, no el resto.
+- **Resultados sin demostrar** presentados como si lo estuvieran. En la última parte hay varios «nadie sabe cómo». No son una manera de hablar.
+
+## Qué hace falta saber
+
+Qué es una probabilidad y qué es un logaritmo. Los restos de una división, que se explican desde el principio. Todo lo demás llega cuando hace falta o está en [el apéndice](../Matematicas_que_se_Usan/index.html). No se usa cálculo casi en ningún sitio.
+
+Programar ayuda, y no es imprescindible. Los bloques de código se pueden leer como quien lee una receta, y ejecutar sin cambiarlos.
+
+## Quién es quién
+
+Ana y Bruno se escriben. Eva escucha. A veces hace algo más que escuchar, y entonces se avisa. Quien tiene la clave **descifra**; quien no la tiene, y lo consigue, **rompe** el cifrado.
+
+## Cómo leerlo
+
+**La primera vez, en orden.** Cada capítulo usa los anteriores y casi nunca los siguientes. Cuando anuncia algo que vendrá, no hace falta para seguir.
+
+**Apuesta antes de mirar.** La intuición falla mucho en este tema, y solo te darás cuenta si la has puesto por escrito.
+
+**Toca el código.** Los bloques enseñan un resultado guardado. Con [el servidor del libro](../../Julia/empieza.html) en tu ordenador se pueden cambiar y volver a ejecutar.
+
+**No te saltes «Romper una hipótesis».** Es donde se entiende para qué sirve cada condición.
+
+Hay también caminos más cortos:
+
+| Si buscas… | Lee |
+|---|---|
+| Qué es la información | [Veinte preguntas](../Veinte_Preguntas/index.html), [escribir con menos](../Escribir_con_Menos/index.html), [la letra que sigue](../La_Letra_que_Sigue/index.html) y [lo que no se puede encoger](../Lo_que_no_se_Puede_Encoger/index.html) |
+| Códigos que corrigen | [La letra del DNI](../La_Letra_del_DNI/index.html), [el bit estropeado](../Encontrar_el_Bit_Estropeado/index.html) y [una mancha](../Una_Mancha_en_el_Codigo/index.html) |
+| Solo criptografía | [La clave que se repite](../La_Clave_que_se_Repite/index.html), [un secreto perfecto](../Un_Secreto_Perfecto/index.html), [a gritos](../Ponerse_de_Acuerdo_a_Gritos/index.html), [un candado](../Un_Candado_Abierto/index.html), [la huella](../La_Huella_de_un_Fichero/index.html) y [demostrar que se sabe](../Demostrar_que_se_Sabe/index.html) |
+| Matemáticas de restos | [La letra del DNI](../La_Letra_del_DNI/index.html), [una mancha](../Una_Mancha_en_el_Codigo/index.html), [que hagan falta tres](../Que_Hagan_Falta_Tres/index.html) y [un candado](../Un_Candado_Abierto/index.html) |
+| Los dos teoremas de Shannon | [Lo que no se puede encoger](../Lo_que_no_se_Puede_Encoger/index.html) y [cuánto cabe en un cable](../Cuanto_Cabe_en_un_Cable/index.html) |
+
+Si en uno de esos caminos algo no te suena, el [mapa de conceptos](../../Mapa/index.html) dice dónde se explica y qué hay que saber antes.
+
+## Una última cosa
+
+Cada día mandas y recibes más mensajes de los que una persona del siglo XIX veía en su vida. Llegan enteros, ocupan poco y casi nadie los lee por el camino. No es casualidad ni es magia: detrás hay unos cuantos teoremas. Lo que nos gustaría que quedara es la costumbre de separar las tres preguntas que este libro repite: **¿cuánto dice?, ¿llegará bien?, ¿quién más lo entiende?**
+
+Empecemos por la primera, jugando a [las veinte preguntas](../Veinte_Preguntas/index.html).
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,shannon1949"></div>

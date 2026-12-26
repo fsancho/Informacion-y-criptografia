@@ -1,0 +1,290 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# La letra del DNI
+
+Rellenas un formulario, te equivocas en una cifra del documento de identidad y aparece un aviso en rojo: «el número no es correcto». No ha consultado ninguna base de datos. Lo sabe por la **letra** del final, que no dice nada nuevo: se calcula a partir de las cifras. En los capítulos anteriores quitábamos lo que sobra. Aquí empezamos a poner cosas que sobran, a propósito.
+
+## El problema
+
+!!!note: Ocho cifras y una letra
+   La letra del DNI español sale de dividir el número entre $23$ y mirar el resto en una lista: el $0$ es la T, el $1$ la R, el $2$ la W… **¿Qué errores descubre? ¿Se le escapa alguno? ¿Y por qué 23, y no 20 o 10?**
+
+Al teclear un número, casi todos los errores son de dos clases: poner una cifra por otra, o cambiar el orden de dos seguidas.
+
+## La idea
+
+:::pieza control
+
+Pulsa en las cifras de abajo para estropear el número. Después deja que la pieza busque un error que cuele. Con $23$ no lo encuentra. Pulsa «Otro divisor» y vuelve a buscar con $24$, con $21$ y con $10$.
+
+!!!observacion: La idea
+   Dos números se confunden si dejan el mismo resto, es decir, si **su diferencia es un múltiplo** del divisor. Hay que elegir un divisor que no divida a las diferencias que dejan los errores corrientes.
+
+## Experimentar
+
+!!!code: Pruébalo: qué se les escapa a varios divisores
+   Se estropean veinte mil números de ocho cifras de tres maneras, y se cuenta cuántas veces no se nota.
+
+   ~~~~ Julia live
+   include("Control.jl")
+   using Printf
+
+   println(letra_dni(12345678), "  ", letra_dni(12345687))
+   println()
+   println("divisor   una cifra   dos permutadas   dos cifras")
+   for m in (9, 10, 11, 20, 21, 22, 23, 24, 25, 97)
+       r = cuelan(dividir(m), 8)
+       @printf("%5d %9.1f %% %12.1f %% %13.1f %%\n", m,
+               100r.una, 100r.giro, 100r.dos)
+   end
+   ~~~~
+
+El $11$, el $22$, el $23$ y el $97$ no dejan pasar ningún error simple. Los demás, sí. El $25$ es mayor que el $23$ y lo hace mucho peor. ¿Qué tienen de especial esos cuatro?
+
+## La teoría
+
+### Restos
+
+!!!def:#resto Mismo resto
+   Dos enteros $a$ y $b$ son **congruentes** módulo $m$, y se escribe $a \equiv b \pmod m$, si dejan el mismo resto al dividirlos entre $m$. Es lo mismo que decir que $m$ divide a $a - b$.
+
+Con los restos se puede sumar, restar y multiplicar como siempre: el resto de una suma o de un producto solo depende de los restos. Lo que **no** se puede hacer siempre es simplificar: $2 \cdot 5 \equiv 2 \cdot 0 \pmod{10}$, y $5$ no es $0$. Con un divisor primo, sí, salvo que el factor que se quita sea múltiplo de él.
+
+!!!lema:#euclides Lema de Euclides
+   Si un primo $p$ divide a un producto $a \cdot b$, divide a $a$ o divide a $b$.
+
+La demostración está en el [apéndice de matemáticas](../Matematicas_que_se_Usan/index.html). Lo que hay que recordar es que con un primo **no aparecen ceros por sorpresa**: si $a$ y $b$ no son múltiplos de $p$, su producto tampoco.
+
+### Lo que ve un primo
+
+!!!teorema:#una Una cifra equivocada
+   Si $p$ es un primo distinto de $2$, $3$, $5$ y $7$, el resto de dividir entre $p$ cambia siempre que se cambia **una** cifra.
+
+!!!demo: Demostración
+   Si la cifra que está en el lugar $10^k$ pasa de $a$ a $b$, el número cambia en $(a - b) \cdot 10^k$. El primer factor está entre $-9$ y $9$, y no es cero: sus únicos primos posibles son $2, 3, 5, 7$. Los de $10^k$ son $2$ y $5$. Como $p$ no es ninguno de ellos, no divide a ningún factor, y por el [[#euclides]] tampoco al producto. Los restos son distintos.
+
+!!!teorema:#giro Dos cifras permutadas
+   Con las mismas condiciones, y si además $p$ no divide a $10^d - 1$, el resto cambia siempre que se permutan dos cifras distintas que están a distancia $d$.
+
+!!!demo: Demostración
+   Si $a$ está en el lugar $10^{k+d}$ y $b$ en el $10^k$, al permutarlas el número cambia en
+   $$(a - b)\,10^{k+d} + (b - a)\,10^k = (a - b)\cdot 10^k \cdot (10^d - 1).$$
+   Los dos primeros factores ya sabemos que no son múltiplos de $p$, y el tercero tampoco.
+
+Para dos cifras seguidas, $d = 1$ y $10^d - 1 = 9$: no hay problema con ningún primo de los permitidos. Con $p = 11$ y $d = 2$ sí lo hay, porque $99 = 9 \cdot 11$. Con $p = 23$ hay que irse muy lejos: el primer múltiplo de $23$ formado por nueves tiene $22$ cifras. En un DNI no se puede permutar nada sin que se note.
+
+### Lo que no ve nadie
+
+!!!teorema:#minimo Siempre se escapa algo
+   Si un control toma $m$ valores, alguno lo comparten $\frac{N}{m}$ de los $N$ números posibles, o más. Entre ellos, el control no distingue.
+
+!!!demo: Demostración
+   Los $N$ números se reparten entre $m$ valores. Si a todos les tocaran menos de $\frac Nm$, no llegarían a $N$.
+
+Con $23$ letras, un número tecleado al azar tiene una posibilidad entre $23$ de cuadrar: un $4$ %. La letra no **demuestra** que el número sea correcto. Descarta los descuidos.
+
+### Por qué la cifra de control de un libro es peor
+
+Los códigos de barras usan una cifra, no una letra, así que trabajan con restos de dividir entre $10$. Se multiplican las cifras por $1, 3, 1, 3, \dots$ y se suman.
+
+!!!teorema:#diez Con diez no se puede todo
+   Un control que suma las cifras multiplicadas por unos pesos y toma el resto entre $10$ no puede notar a la vez **todos** los cambios de una cifra y **todas** las permutaciones de dos vecinas.
+
+!!!demo: Demostración
+   Cambiar en $5$ la cifra que tiene peso $w$ cambia la suma en $5w$. Para que se note siempre, $5w$ no puede ser múltiplo de $10$: $w$ es **impar**. Eso vale para todos los pesos. Al permutar dos vecinas $a$ y $b$, con pesos $w$ y $w'$, la suma cambia en $(a - b)(w - w')$. La resta de dos impares es par. Si $a - b = 5$, sale un múltiplo de $10$, y no se nota.
+
+No es que nadie haya encontrado unos pesos buenos. Es que no los hay. Con los $1$ y $3$ de los códigos de barras, una permutación de cada nueve cuela.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: códigos de barras y tarjetas
+   ~~~~ Julia live
+   # el doble de una cifra, sumando sus dos cifras si pasa de 9
+   doble(c) = 2c > 9 ? 2c - 9 : 2c
+   tarjeta(cs) = mod(sum(isodd(i) ? c : doble(c)
+                         for (i, c) in enumerate(cs)), 10)
+   for (nombre, control) in ("sumar las cifras" => pesada([1], 10),
+                             "código de barras" => pesada([1, 3], 10),
+                             "tarjeta de crédito" => tarjeta)
+       r = cuelan(control, 12)
+       @printf("%-20s una: %.1f %%   permutadas: %4.1f %%\n", nombre,
+               100r.una, 100r.giro)
+   end
+   println()
+   giros = [(a, b) for a in 0:9 for b in 0:a-1
+            if tarjeta([a, b]) == tarjeta([b, a])]
+   println("permutas que no nota la tarjeta: ", giros)
+   ~~~~
+
+El código de barras deja pasar las parejas que se diferencian en $5$: el $1$ y el $6$, el $2$ y el $7$… Las tarjetas usan un truco que no es multiplicar por un peso, y solo se les escapa una pareja: el $9$ y el $0$.
+
+### Romper una hipótesis: que el divisor sea primo
+
+El $24$ es mayor que el $23$. ¿Dónde falla la demostración? En el [[#euclides]]. Como $24 = 3 \cdot 8$, puede dividir a un producto poniendo el $3$ en un factor y el $8$ en otro.
+
+!!!code: Pruébalo: los errores que cuelan con 24
+   ~~~~ Julia live
+   n = 45072916
+   cifra(k) = n ÷ 10^k % 10
+   colados(m) = [n + (c - cifra(k)) * 10^k for k in 0:7 for c in 0:9
+                 if c != cifra(k) && (c - cifra(k)) * 10^k % m == 0]
+   for m in (21, 22, 23, 24, 25)
+       println("con $m cuelan ", length(colados(m)),
+               " cambios de una cifra")
+   end
+   println("\nmismo resto que $n entre 24: ", colados(24)[1:3])
+   ~~~~
+
+Con $24$ cuela, por ejemplo, sumar $3$ a la cifra de los millares: $3 \cdot 1000$ es múltiplo de $24$. El $25$ es peor, porque divide a $100$ y solo mira las dos últimas cifras.
+
+Pero fíjate en el $22$, que no es primo y no falla. La hipótesis **basta**, y no hace falta del todo: $22$ es múltiplo de $11$, y lo que no divide el $11$ tampoco lo divide el $22$. Lo que pierde está en la última columna de la tabla: deja pasar el doble de errores de dos cifras que el $23$. Una parte de sus valores se gasta en mirar si el número es par, que casi no dice nada.
+
+### Romper otra: que haya un solo error
+
+Con **dos** cifras mal ya no hay garantía, ni siquiera con un primo. Pero no se escapan muchos: alrededor de uno de cada $23$, lo mismo que si se hubiera elegido el número al azar. La única manera de bajar esa parte es un control más grande. Las cuentas bancarias dividen entre $97$, el mayor primo de dos cifras.
+
+!!!code: Pruébalo: una cuenta bancaria
+   ~~~~ Julia live
+   cuenta = "ES91 2100 0418 4502 0005 1332"
+   println("correcta:          ", iban_valido(cuenta))
+   println("un 8 por un 3:     ",
+           iban_valido("ES91 2100 0413 4502 0005 1332"))
+   println("dos permutadas:    ",
+           iban_valido("ES91 2100 0418 4520 0005 1332"))
+   ~~~~
+
+## Resultados
+
+| Control | Una cifra | Dos vecinas permutadas | Lo demás |
+|---|---|---|---|
+| resto entre un primo $p > 7$ | siempre | siempre | cuela $1$ de cada $p$ |
+| DNI, $p = 23$ | siempre | siempre, aunque estén lejos | $4$ % |
+| cuenta bancaria, $p = 97$ | siempre | siempre | $1$ % |
+| código de barras, pesos $1, 3$ | siempre | no si se diferencian en $5$ | $10$ % |
+
+## De vuelta al formulario
+
+La letra descubre **todos** los errores de una cifra y **todas** las permutaciones de dos. Con dos cifras vecinas lo haría cualquier primo a partir de $11$. Con dos alejadas, no: al $11$ se le escapan las que están a distancia $2$, y al $13$, las que están a distancia $6$. El $23$ aguanta en las ocho cifras. Y $23$ son justo las letras que quedan al quitar la I, la Ñ, la O y la U, que se prestan a confusiones.
+
+Lo que el formulario **no** puede hacer es decirte cuál es la cifra mala. Con la letra sabe que algo falla, y nada más. ¿Se podría, añadiendo un poco más, saber **dónde** está el error y arreglarlo? Es el [capítulo siguiente](../Encontrar_el_Bit_Estropeado/index.html).
+
+## Más allá del DNI
+
+### Entre ordenadores
+
+Los datos que van por una red llevan también un resto. Se tratan como un polinomio de ceros y unos y se divide entre otro. Se llama CRC, y descubre cualquier racha de errores más corta que el control. Los mensajes que no cuadran se piden otra vez.
+
+### Un error no es un engaño
+
+Un control protege de los despistes, no de la mala fe. Quien quiera inventarse un DNI calcula la letra en un momento. Para que falsificar cueste, el control tiene que ser de otra clase: está en [La huella de un fichero](../La_Huella_de_un_Fichero/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que entre un divisor y otro casi igual hay un mundo, y que lo que importa no es el tamaño.
+
+!!!note: Lo que dio la teoría
+   - **Qué se nota y por qué**: el error es una diferencia, y se nota si el divisor no la divide.
+   - **La garantía** que da un primo.
+   - **Un imposible**: con pesos y restos entre $10$ siempre se escapa alguno de los errores corrientes.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un poco de información repetida, bien elegida, delata los errores corrientes**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-barras La última cifra de un código de barras
+   Dadas las doce primeras cifras, calcula la que falta: la suma con pesos $1, 3, 1, 3, \dots$, contando la última, tiene que ser múltiplo de $10$.
+
+   ~~~~ Julia live ejercicio
+   function ultima(cifras)
+       return -1   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   ultima([4, 0, 0, 6, 3, 8, 1, 3, 3, 3, 9, 3]) == 1
+   ultima([9, 7, 8, 0, 3, 0, 6, 4, 0, 6, 1, 5]) == 7
+   ultima([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) == 0
+   ultima([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) == 7
+   ~~~~
+
+   ~~~~ Julia solucion
+   function ultima(cifras)
+       suma = sum(isodd(i) ? c : 3c for (i, c) in enumerate(cifras))
+       return mod(-suma, 10)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-borrada Una cifra borrada
+   De un DNI se ha borrado una cifra, y se ve la letra. ¿Se puede recuperar? Recibes las ocho cifras con un $-1$ en el hueco, y la letra. Devuelve todas las cifras que cuadran.
+
+   ~~~~ Julia live ejercicio
+   function posibles(cifras, letra)
+       letras = "TRWAGMYFPDXBNJZSQVHLCKE"
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   posibles([1, 2, 3, 4, 5, 6, 7, -1], 'Z') == [8]
+   posibles([-1, 2, 3, 4, 5, 6, 7, 8], 'Z') == [1]
+   posibles([0, 0, 0, 0, 0, 0, 0, -1], 'E') == []
+   posibles([0, 0, 0, 0, 0, 0, -1, 3], 'E') == []
+   posibles([0, 0, 0, 0, 0, 0, -1, 2], 'E') == [2]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function posibles(cifras, letra)
+       letras = "TRWAGMYFPDXBNJZSQVHLCKE"
+       buenas = Int[]
+       for d in 0:9
+           n = foldl((n, c) -> 10n + (c == -1 ? d : c), cifras; init = 0)
+           letras[n%23+1] == letra && push!(buenas, d)
+       end
+       return buenas
+   end
+   ~~~~
+
+!!!ejercicio:#ej-tarjeta La tarjeta
+   Comprueba un número de tarjeta. Empezando por la **derecha**, las cifras de los lugares pares se doblan, y si pasan de $9$ se les resta $9$. La suma de todas tiene que ser múltiplo de $10$.
+
+   ~~~~ Julia live ejercicio
+   function tarjeta_valida(cifras)
+       return false   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   tarjeta_valida([7, 9, 9, 2, 7, 3, 9, 8, 7, 1, 3]) == true
+   tarjeta_valida([7, 9, 9, 2, 7, 3, 9, 8, 7, 1, 0]) == false
+   tarjeta_valida([1, 8]) == true
+   tarjeta_valida([5, 9]) == true
+   tarjeta_valida([8, 1]) == false
+   ~~~~
+
+   ~~~~ Julia solucion
+   function tarjeta_valida(cifras)
+       suma = 0
+       for (i, c) in enumerate(reverse(cifras))
+           if iseven(i)
+               c = 2c > 9 ? 2c - 9 : 2c
+           end
+           suma += c
+       end
+       return suma % 10 == 0
+   end
+   ~~~~
+
+!!!ejercicio:#ej-nueve Dividir entre nueve
+   El resto de dividir un número entre $9$ es el de la suma de sus cifras. Demuéstralo. ¿Qué errores no puede notar nunca un control así?
+
+!!!ejercicio:#ej-once El once
+   ¿Qué permutaciones de cifras, no necesariamente vecinas, se le escapan al $11$? Los libros antiguos llevaban una cifra de control entre $11$, y a veces era una X. ¿Por qué?
+
+!!!ejercicio:#ej-veintiuno El fallo del 21
+   El $21$ nota todos los cambios de una cifra y no todas las permutaciones de dos vecinas. Demuestra lo primero y encuentra qué parejas de cifras se le escapan. ¿En qué paso de la demostración del [[#giro]] se cuelan?
+
+## Referencias
+
+<div class="referencias" data-lecturas="hoffstein2014,mackay2003"></div>

@@ -1,0 +1,87 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Matemáticas que se usan
+
+Este apéndice reúne lo que el libro da por sabido, con lo justo para seguirlo y el sitio donde hace falta. No es para leerlo seguido.
+
+## Logaritmos
+
+$\log_2 x$ es el exponente al que hay que elevar $2$ para obtener $x$. Como $2^{10} = 1024$, $\log_2 1000$ es casi $10$. Dicho de otra forma: es el número de veces que hay que **partir por la mitad** $x$ para llegar a $1$. En este libro, si no se dice nada, los logaritmos son en base $2$.
+
+Convierte productos en sumas: $\log_2 (xy) = \log_2 x + \log_2 y$, y $\log_2 \frac1x = -\log_2 x$. Para cambiar de base se divide: $\log_2 x = \frac{\ln x}{\ln 2}$.
+
+**La desigualdad que más se usa:** $\ln x \le x - 1$, con igualdad solo en $x = 1$. La curva va siempre por debajo de su tangente en el $1$. De ahí sale el lema de Gibbs, y de él, casi toda la primera parte. Es la misma que $1 - x \le e^{-x}$, la de los cumpleaños.
+
+En las fórmulas con $p \log_2 \frac1p$ se entiende que vale $0$ cuando $p = 0$: es su límite.
+
+Se usa en: [Veinte preguntas](../Veinte_Preguntas/index.html), [Escribir con menos](../Escribir_con_Menos/index.html) y [La huella de un fichero](../La_Huella_de_un_Fichero/index.html).
+
+## Contar
+
+Hay $2^n$ listas de $n$ bits, y $27^n$ de $n$ letras. Las listas de $n$ bits con justo $k$ unos son $\binom nk = \frac{n!}{k!\,(n-k)!}$.
+
+**El palomar.** Si hay más palomas que nidos, algún nido tiene dos. Es la demostración entera de que ningún compresor puede con todos los ficheros, y de que toda función resumen tiene choques.
+
+## Probabilidad
+
+La **media** (o esperanza) de una suma es la suma de las medias, sean o no independientes. Dos sucesos son **independientes** si la probabilidad de que ocurran los dos es el producto.
+
+**Probabilidad condicionada.** $P(A \mid B) = \frac{P(A \text{ y } B)}{P(B)}$: lo que se cree de $A$ cuando ya se sabe $B$. Dándole la vuelta sale la **regla de Bayes**, que es lo que hace Eva al ver un cifrado:
+$$P(M \mid C) = \frac{P(C \mid M)\,P(M)}{P(C)}.$$
+
+**La suma acota.** La probabilidad de que ocurra alguna de varias cosas no pasa de la suma de sus probabilidades. Con eso se demuestra el teorema del canal.
+
+**Desigualdad de Chebyshev.** Una cantidad con varianza $v$ se aparta de su media más de $\varepsilon$ con probabilidad $\frac{v}{\varepsilon^2}$ como mucho. Para la media de $n$ cosas independientes e iguales la varianza se divide entre $n$, y sale la **ley de los grandes números**: la media de muchas se parece a la de verdad tanto como se quiera.
+
+**Si la media es pequeña, algo es pequeño.** Si la media de una lista de números es $m$, alguno no pasa de $m$. Parece una tontería, y es como Shannon demostró que hay códigos buenos sin enseñar ninguno.
+
+Se usa en: [Lo que no se puede encoger](../Lo_que_no_se_Puede_Encoger/index.html), [Cuánto cabe en un cable](../Cuanto_Cabe_en_un_Cable/index.html) y [Un secreto perfecto](../Un_Secreto_Perfecto/index.html).
+
+## Restos
+
+$a \equiv b \pmod n$ quiere decir que $a - b$ es múltiplo de $n$: que los dos dejan el mismo resto. Se puede sumar, restar y multiplicar, y elevar a un exponente natural, cambiando en cualquier momento un número por su resto. **Dividir, no siempre**: $2 \cdot 3 \equiv 2 \cdot 0 \pmod 6$, y $3 \not\equiv 0$. Y los exponentes no se pueden cambiar por su resto entre $n$: con $n$ primo, y si la base no es múltiplo de $n$, se cambian por su resto entre $n - 1$, que es lo que dice el pequeño teorema de Fermat.
+
+### El lema de Euclides
+
+!!!lema:#euclides Lema de Euclides
+   Si un primo $p$ divide a un producto $ab$, divide a $a$ o divide a $b$.
+
+!!!demo: Demostración
+   Supongamos que $p$ no divide a $a$. Como los únicos divisores de $p$ son $1$ y $p$, el máximo común divisor de $a$ y $p$ es $1$. Por el [lema de Bezout](../Un_Candado_Abierto/index.html#la_teor%C3%ADa/la_llave), hay enteros con $a x + p y = 1$. Multiplicando por $b$,
+   $$b = (ab)\,x + p\,(by).$$
+   $p$ divide a los dos sumandos: al primero, porque divide a $ab$. Luego divide a $b$.
+
+(La demostración del lema de Bezout solo usa el algoritmo de Euclides. No se apoya en este.)
+
+Se usa en todas partes desde [La letra del DNI](../La_Letra_del_DNI/index.html).
+
+### Varios restos a la vez
+
+!!!teorema:#chino Teorema chino del resto
+   Si $n_1$ y $n_2$ no comparten divisores, dados un resto $r_1$ y un resto $r_2$ hay **un solo** número entre $0$ y $n_1 n_2 - 1$ que deja el resto $r_1$ entre $n_1$ y $r_2$ entre $n_2$.
+
+!!!demo: Demostración
+   A cada $x$ entre $0$ y $n_1 n_2 - 1$ le asignamos su pareja de restos. Si $x$ e $y$ tienen la misma, $x - y$ es múltiplo de $n_1$ y de $n_2$, y, como no comparten divisores, de $n_1 n_2$: son el mismo número. Hay tantos números como parejas, y no se repiten. Están todas.
+
+Sirve para averiguar un número a trozos, en [Ponerse de acuerdo a gritos](../Ponerse_de_Acuerdo_a_Gritos/index.html).
+
+### Hay primos de sobra
+
+Entre los números de alrededor de $x$, es primo más o menos uno de cada $\ln x$. Con cien cifras, uno de cada $230$. Por eso se encuentran probando, y por eso no se acaban: de cien cifras hay más primos que átomos en el universo.
+
+## Cuerpos
+
+Un **cuerpo** es un sitio donde se suma, se resta, se multiplica y se divide (menos entre cero) con las reglas de siempre. Los restos de un primo lo son. Los de un número que no es primo, no. En un cuerpo valen los sistemas de ecuaciones por eliminación, y que un polinomio de grado $g$ tiene $g$ ceros como mucho.
+
+Hay cuerpos con $p^k$ elementos, para cualquier primo $p$ y cualquier $k$, y no hay más finitos que esos. Para $k > 1$ no son los restos de $p^k$: sus elementos son polinomios con coeficientes en los restos de $p$, y se multiplica quedándose con el resto al dividir entre un polinomio fijo que no se pueda descomponer. El de $256$ elementos hace que quepa uno en cada byte.
+
+Se usa en: [Una mancha en el código](../Una_Mancha_en_el_Codigo/index.html) y [Que hagan falta tres](../Que_Hagan_Falta_Tres/index.html).
+
+## Sumar sin llevar
+
+Con bits, $0 + 0 = 0$, $0 + 1 = 1$ y $1 + 1 = 0$. Es sumar con restos de $2$, y en los programas se llama *xor*. Restar es lo mismo que sumar, y sumar dos veces lo mismo deja todo como estaba. Por eso con el mismo cuaderno se cifra y se descifra.
+
+## Fácil y difícil
+
+Una cuenta es **rápida** si sus pasos crecen como una potencia del número de **cifras**. Sumar y multiplicar lo son, y también elevar con restos y calcular el máximo común divisor. Probar todos los divisores de un número de $n$ cifras no: son hasta $10^{n/2}$ pasos.
+
+Que algo sea «difícil» quiere decir en este libro que nadie conoce una manera rápida. Que **no la haya** no está demostrado para ninguna de las cuentas en las que se apoya la criptografía.

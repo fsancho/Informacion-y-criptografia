@@ -1,0 +1,324 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Lo que no se puede encoger
+
+Comprimes un fichero y se queda en la mitad. Lo comprimes otra vez, a ver si se queda en la cuarta parte. No funciona. De vez en cuando alguien anuncia un programa que sí puede, y hasta ha encontrado quien le ponga dinero. En este capítulo vemos por qué es imposible, y también lo contrario: un compresor que, **sin saber nada** del mensaje, llega tan lejos como se puede llegar.
+
+## El problema
+
+!!!note: Comprimir lo comprimido
+   Un compresor convierte un fichero en otro del que se puede recuperar el primero exactamente. **¿Puede haber uno que acorte cualquier fichero? ¿Cuánto se puede acortar uno dado?**
+
+## La idea
+
+:::pieza trozos
+
+El compresor corta el mensaje en trozos. Cada trozo es uno que **ya ha visto**, más una letra nueva (en rojo). En vez de copiarlo, dice «el trozo $12$, y luego una R». Alarga el mensaje y mira cómo crecen los trozos. Prueba después con las letras sorteadas.
+
+!!!observacion: La idea
+   Comprimir es aprovechar que lo que viene se parece a lo que ya ha venido. Si no se parece a nada, no hay nada que aprovechar.
+
+## Experimentar
+
+!!!code: Pruébalo: un compresor en quince líneas
+   Bits por letra, según lo que se le da y cuánto se le da.
+
+   ~~~~ Julia live
+   include("Compresor.jl")
+   using Printf, Random
+
+   Random.seed!(1)
+   porletra(m) = ocupa(trocear(collect(m)), 27) / length(m)
+   println(" letras   Quijote   sorteadas   todo A")
+   for n in (100, 1000, 10_000, 200_000)
+       @printf("%7d %8.2f %10.2f %9.2f\n", n, porletra(quijote(n)),
+               porletra(texto(rand(0:26, n))), porletra("A"^n))
+   end
+   ~~~~
+
+Al principio ocupa **más** que antes de comprimir. Con el libro largo baja de los $4$ bits de Huffman, y sigue bajando. Con letras sorteadas se queda por encima de $4.75$, que es $\log_2 27$.
+
+!!!code: Pruébalo: comprimir otra vez
+   ~~~~ Julia live
+   original = quijote(100_000)
+   bits = comprimir(original)
+   println("tal cual, a 5 bits:  ", 5length(original))
+   for vez in 1:4
+       println("comprimido $vez ", vez == 1 ? "vez:   " : "veces: ",
+               length(bits))
+       global bits = comprimir(bits)
+   end
+   ~~~~
+
+La segunda vez ya crece. ¿Es torpeza de nuestro programa? ¿Hay un mejor compresor que sí pueda? ¿Y cuál es el límite para el Quijote?
+
+## La teoría
+
+### No hay sitio para todos
+
+!!!teorema:#contar Ningún compresor puede con todo
+   Si un compresor acorta algún fichero, alarga algún otro. Y de los ficheros de $n$ bits, los que se quedan en $n - k$ bits o menos son menos de uno de cada $2^{k-1}$.
+
+!!!demo: Demostración
+   Hay $2^n$ ficheros de $n$ bits. Con $n - k$ bits o menos hay $1 + 2 + 4 + \dots + 2^{n-k} < 2^{n-k+1}$. Dos ficheros distintos no pueden dar el mismo comprimido, porque no se sabría cuál recuperar. Así que caben menos de $2^{n-k+1}$, que es una parte de cada $2^{k-1}$.
+
+   Para la primera frase, sea $n$ la longitud del fichero más corto que se acorta. Los de menos de $n$ bits no se acortan. Si tampoco se alargan, ocupan ellos solos todos los comprimidos de menos de $n$ bits, y no queda ninguno libre para el que se acortaba.
+
+Acortar diez bits o más solo se puede con uno de cada quinientos ficheros. Los compresores funcionan porque los ficheros que nos interesan **no** son cualquiera.
+
+### Lo típico
+
+Si una moneda sale cara el $20$ % de las veces y la tiramos mil veces, ¿cuál es la lista más probable? La que no tiene ninguna cara. Pero nadie la verá nunca. Lo que se ve son listas con unas doscientas.
+
+!!!teorema:#aep Lo que pasa casi siempre
+   Si las letras $X_1, X_2, \dots$ son independientes, con las mismas probabilidades y entropía $H$, la sorpresa por letra del mensaje entero se acerca a $H$: para cada $\varepsilon > 0$,
+   $$P\left( \left| \frac1n \log_2 \frac{1}{p(X_1 \cdots X_n)} - H \right| > \varepsilon \right) \to 0.$$
+
+!!!demo: Demostración
+   La probabilidad del mensaje es un producto, y su sorpresa es la **suma** de las sorpresas de las letras. Cada una es un número al azar cuya media es, por definición, $H$. La media de muchos números al azar independientes se acerca a su media verdadera: es la ley de los grandes números.
+
+!!!def:#tipico Mensaje típico
+   Un mensaje de $n$ letras es **típico** (con margen $\varepsilon$) si su probabilidad está entre $2^{-n(H+\varepsilon)}$ y $2^{-n(H-\varepsilon)}$.
+
+El [[#aep]] dice que casi siempre sale uno típico. ¿Cuántos hay? Todos tienen más o menos la misma probabilidad, $2^{-nH}$, y entre todos suman casi $1$. Así que son unos $2^{nH}$.
+
+!!!lema:#cuantos Cuántos son los típicos
+   Hay como mucho $2^{n(H+\varepsilon)}$ mensajes típicos.
+
+!!!demo: Demostración
+   Cada uno tiene probabilidad al menos $2^{-n(H+\varepsilon)}$, y todas juntas no pasan de $1$.
+
+!!!teorema:#codificacion Codificación de la fuente
+   Se escriben letras independientes, siempre con las mismas probabilidades, de entropía $H$. Sea $R$ el número de bits por letra que se permite gastar en mensajes largos.
+   - Si $R > H$, se puede, con una probabilidad de fallar tan pequeña como se quiera.
+   - Si $R < H$, no: la probabilidad de poder recuperar el mensaje se acerca a **cero**.
+
+!!!demo: Demostración
+   **Si $R > H$.** Tomamos $\varepsilon$ con $H + \varepsilon < R$ y numeramos los típicos. Por el [[#cuantos]] bastan $nR$ bits para dar el número. Solo se falla si el mensaje no es típico, y eso ocurre cada vez menos.
+
+   **Si $R < H$.** Con $nR$ bits se distinguen $2^{nR}$ mensajes, nada más. Tomamos $\varepsilon$ con $R < H - \varepsilon$. Los no típicos tienen entre todos una probabilidad que se va a cero. Y cada típico tiene como mucho $2^{-n(H-\varepsilon)}$, así que los $2^{nR}$ elegidos suman como mucho $2^{-n(H-\varepsilon-R)}$, que también se va a cero.
+
+La entropía es, a la vez, lo que basta y lo que hace falta. Y el paso de una cosa a otra es brusco.
+
+### Aprender por el camino
+
+El teorema necesita conocer las probabilidades. El método de Lempel y Ziv, no.
+
+!!!alg:#lz Lempel–Ziv (1978)
+   1. Lee letras mientras lo leído sea un trozo que ya está en la lista.
+   2. Cuando deje de serlo, escribe el número del trozo conocido y la letra nueva.
+   3. Apunta el trozo nuevo en la lista y vuelve a empezar.
+
+Quien descomprime va haciendo la misma lista, así que no hace falta mandársela.
+
+!!!teorema:#universal Llega hasta el fondo
+   Si las reglas del mensaje no cambian con el tiempo y una muestra larga las enseña todas, los bits por letra de Lempel–Ziv se acercan a la entropía por letra $h$ de la fuente, **sea cual sea** [@ziv1978].
+
+No lo demostramos: hace falta contar con cuidado en cuántos trozos distintos se puede cortar un mensaje. La idea es que un trozo de longitud $\ell$ solo se repite pronto si es probable; por eso los trozos crecen justo hasta tener una sorpresa parecida al número de cifras de su referencia.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la sorpresa por letra se aprieta
+   ~~~~ Julia live
+   using Plots, Statistics
+   p = 0.2
+   sorpresas(n) = [(c = count(rand(n) .< p); (c * sorpresa(p) +
+                   (n - c) * sorpresa(1 - p)) / n) for _ in 1:20_000]
+   figura = vline([binaria(p)]; color = :black, label = "entropía",
+                  xlabel = "bits por tirada", yticks = nothing)
+   for (n, a) in ((50, 1), (200, 2), (1000, 4))     # a valores por barra
+       stephist!(figura, sorpresas(n); normalize = :pdf,
+                 bins = sorpresa(1 - p)-1/n:2a/n:1.5,
+                 label = "$n tiradas", linewidth = 2)
+   end
+   figura
+   ~~~~
+
+!!!code: Pruébalo: el paso brusco
+   Se guardan solo las listas más probables, tantas como permiten $nR$ bits. ¿Con qué probabilidad está la que sale?
+
+   ~~~~ Julia live
+   # probabilidad de acertar guardando las 2^(nR) más probables
+   function acierta(n, R; p = 0.2)
+       quedan, total = big(2)^round(Int, n * R), big(0.0)
+       for c in 0:n                       # de menos a más caras
+           grupo = binomial(big(n), c)
+           usa = min(grupo, quedan)
+           total += usa * big(p)^c * big(1 - p)^(n - c)
+           quedan -= usa
+           quedan == 0 && break
+       end
+       return Float64(total)
+   end
+   @printf("entropía: %.3f\n", binaria(0.2))
+   println("    R    n = 20   n = 200   n = 2000")
+   for R in (0.6, 0.65, 0.7, 0.72, 0.75, 0.8, 0.85)
+       @printf("%.2f %9.3f %9.3f %9.3f\n", R, acierta(20, R),
+               acierta(200, R), acierta(2000, R))
+   end
+   ~~~~
+
+Con mensajes cortos, apenas se nota la frontera. Con dos mil tiradas, un poco por debajo de la entropía casi nunca se acierta, y un poco por encima, casi siempre.
+
+### Romper una hipótesis: mensajes cortos
+
+Los teoremas hablan de mensajes **largos**. Con cien letras, Lempel–Ziv ocupaba más que el original: no ha tenido tiempo de aprender. Es el defecto que tiene no saber nada al empezar. Un compresor pensado para textos en español ganaría en los cortos, porque ya vendría aprendido, y perdería en cualquier otra cosa.
+
+### Romper otra: que haya azar de verdad
+
+Las cifras de $\sqrt2$ han pasado las pruebas que se les han hecho de parecer sorteadas, aunque nadie ha demostrado que las pasen siempre.
+
+!!!code: Pruébalo: comprimir la raíz de dos
+   ~~~~ Julia live
+   setprecision(BigFloat, 100_100) do
+       cifras2 = string(BigInt(floor(sqrt(big(2.0)) * big(2)^100_000));
+                        base = 2)
+       println(length(cifras2), " cifras; comprimidas, ",
+               length(comprimir(cifras2)))
+   end
+   ~~~~
+
+El compresor no puede con ellas. Y sin embargo caben en una línea: el programa que las calcula. La entropía mide **fuentes**, no mensajes sueltos. Hay otra manera de medir un solo mensaje, por el programa más corto que lo escribe, y está en [Más allá de los secretos](../Mas_Alla_de_los_Secretos/index.html).
+
+## Resultados
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Un compresor para todo? | no: si acorta uno, alarga otro |
+| ¿Cuántos ficheros pierden $k$ bits? | menos de uno de cada $2^{k-1}$ |
+| ¿Cuántos mensajes típicos de $n$ letras? | unos $2^{nH}$ |
+| ¿Hasta dónde se puede comprimir? | $H$ bits por letra si son independientes; si no, la entropía por letra $h$ |
+| ¿Sin saber las probabilidades? | también, si el mensaje es largo |
+
+## De vuelta al fichero
+
+Un compresor perfecto no dejaría **nada que adivinar**: cada bit sería tan imprevisible como una moneda, y eso no se comprime. El nuestro no es perfecto, y algo queda, pero escondido de una manera que él ya no sabe ver. Por eso la segunda vez crece.
+
+El anuncio de un programa que acorta cualquier fichero se desmonta sin probarlo. Basta contar.
+
+Para el Quijote, nuestro compresor deja unos $3.7$ bits por letra en las primeras $200\,000$. El límite está cerca de $1$, y para acercarse hay que leer mucho más o saber mucho más español.
+
+## Más allá de los ficheros
+
+### Fotos y canciones
+
+Una foto JPEG ocupa diez veces menos que el original. No contradice nada: **no** se puede recuperar exactamente. Se tira lo que el ojo no nota. Cuánto se puede ahorrar aceptando un poco de error es otra teoría de Shannon, y la entropía vuelve a aparecer.
+
+### Detectar parecidos
+
+Si comprimir dos textos juntos ocupa mucho menos que hacerlo por separado, es que se parecen. Con esa idea y un compresor corriente se han ordenado idiomas, especies y piezas de música.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que la segunda vez crece. Y un programa cortísimo que aprende español leyendo.
+
+!!!note: Lo que dio la teoría
+   - **Una imposibilidad** que solo necesita contar.
+   - **Lo típico**: de todo lo que podría salir, casi siempre sale algo de un grupo pequeño.
+   - **La frontera exacta**, en la entropía.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **de los mensajes posibles, en la práctica solo salen unos $2^{nH}$; comprimir es numerarlos**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-lz Descomprimir
+   Recupera un mensaje a partir de sus trozos: parejas `(número, letra)`, donde el número es el de un trozo anterior ($0$, el vacío).
+
+   ~~~~ Julia live ejercicio
+   function descomprimir(trozos)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   descomprimir([(0, 'A'), (0, 'B'), (1, 'B'), (3, 'A')]) == "ABABABA"
+   descomprimir([(0, 'A'), (1, 'A'), (2, 'A')]) == "AAAAAA"
+   descomprimir([(0, 'S'), (0, 'I')]) == "SI"
+   descomprimir([(0, 'A'), (1, 'N'), (2, 'A'), (0, 'S')]) == "AANANAS"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function descomprimir(trozos)
+       hechos = String[]
+       for (viejo, letra) in trozos
+           push!(hechos, (viejo == 0 ? "" : hechos[viejo]) * letra)
+       end
+       return join(hechos)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-tipica Cuántas son típicas
+   De las listas de `n` tiradas de una moneda que sale cara con probabilidad `p`, cuenta las típicas con margen `e`: aquellas cuya sorpresa por tirada se aleja de la entropía como mucho `e`. (Usa `binomial(big(n), c)`.)
+
+   ~~~~ Julia live ejercicio
+   function tipicas(n, p, e)
+       return big(0)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   tipicas(10, 0.5, 0.01) == 1024
+   tipicas(10, 0.2, 0.05) == 45
+   tipicas(10, 0.2, 0.25) == 175
+   0.7 < log2(tipicas(1000, 0.2, 0.05)) / 1000 < 0.7719280948873623
+   ~~~~
+
+   ~~~~ Julia solucion
+   function tipicas(n, p, e)
+       a, b = log2(1 / p), log2(1 / (1 - p))
+       H = p * a + (1 - p) * b
+       total = big(0)
+       for c in 0:n
+           if abs((c * a + (n - c) * b) / n - H) <= e
+               total += binomial(big(n), c)
+           end
+       end
+       return total
+   end
+   ~~~~
+
+!!!ejercicio:#ej-carreras Contar repeticiones
+   El compresor más sencillo escribe cada racha como letra y longitud: `"AAAB"` es `"A3B1"`. Escríbelo. ¿Cuándo sale a cuenta?
+
+   ~~~~ Julia live ejercicio
+   function rachas(mensaje)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   rachas("AAAB") == "A3B1"
+   rachas("AAAAAAAAAAAA") == "A12"
+   rachas("ABA") == "A1B1A1"
+   rachas("") == ""
+   ~~~~
+
+   ~~~~ Julia solucion
+   function rachas(mensaje)
+       salida, letras, i = "", collect(mensaje), 1
+       while i <= length(letras)
+           j = i
+           while j < length(letras) && letras[j+1] == letras[i]
+               j += 1
+           end
+           salida *= string(letras[i], j - i + 1)
+           i = j + 1
+       end
+       return salida
+   end
+   ~~~~
+
+!!!ejercicio:#ej-a Solo la A
+   ¿En cuántos trozos corta Lempel–Ziv un mensaje de $n$ letras A? Deduce cuántos bits por letra gasta y por qué se acercan a cero.
+
+!!!ejercicio:#ej-reclamo Un anuncio
+   Un programa promete comprimir cualquier fichero de más de un megabyte en al menos un bit. ¿Es posible, si puede alargar los de menos? ¿Y si a los pequeños los deja como están?
+
+!!!ejercicio:#ej-probable La más probable no sale
+   Una moneda sale cara con probabilidad $0.2$. ¿Cuántas veces más probable es la lista de mil cruces que una lista concreta con doscientas caras? ¿Por qué, entonces, no la veremos nunca?
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,cover2005,li2019"></div>

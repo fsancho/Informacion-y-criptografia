@@ -1,0 +1,294 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# La letra que sigue
+
+N ST FRS FLTN LS VCLS, y aun así seguramente la has entendido. Un texto lleva mucho más de lo imprescindible. Por eso se puede leer una carta manchada o hablar en un bar con ruido. En este capítulo medimos **cuánto sobra** en un idioma, con un juego que se puede jugar en casa.
+
+## El problema
+
+!!!note: Tapar y adivinar
+   Alguien tapa un texto en español y te pide que adivines la primera letra, luego la segunda, y así hasta el final, viendo siempre lo anterior. **¿Cuánta información hay de verdad en cada letra?**
+
+Si las $27$ letras salieran igual, serían $4.75$ bits. Con sus frecuencias, como vimos en [Escribir con menos](../Escribir_con_Menos/index.html), son $4.04$. Y con parejas ya bajaba a $3.7$. ¿Hasta dónde baja?
+
+## La idea
+
+:::pieza sigue
+
+Juega al menos una frase entera. Al principio de cada palabra se falla mucho. En medio, casi nunca. Fíjate en cuántas letras aciertas a la primera. (Aquí se ven los espacios, que ayudan, y una frase es muy poco: el número que da la pieza es solo orientativo.)
+
+!!!observacion: La idea
+   Quien adivina bien casi no recibe información: la letra ya la sabía. Lo que enseña un texto no son sus letras, sino **los fallos** de quien intenta adivinarlo.
+
+## Experimentar
+
+!!!code: Pruébalo: contar con cada vez más memoria
+   Entropía de una letra cuando ya se conocen las $k$ anteriores, contando grupos en el Quijote.
+
+   ~~~~ Julia live
+   include("Lengua.jl")
+   using Printf
+
+   libro = quijote()
+   println("letras que se saben    bits por letra")
+   for k in 0:9
+       @printf("%12d %20.3f\n", k, condicionada(libro, k))
+   end
+   ~~~~
+
+¡Con nueve letras sale casi cero! ¿El español no dice nada? Algo va mal, y luego veremos qué. Mientras tanto, una prueba distinta: que una máquina **escriba** con lo que ha aprendido.
+
+!!!code: Pruébalo: imitar el español
+   Se sortea cada letra con las frecuencias que tenía tras las $k$ anteriores.
+
+   ~~~~ Julia live
+   for k in 0:5
+       println("k = $k: ", imitar(aprender(libro, k), 58))
+   end
+   ~~~~
+
+Con $k = 0$ es una sopa. Con $k = 3$ se puede pronunciar. Con $k = 5$ salen palabras enteras. Cada letra que se recuerda quita posibilidades a la siguiente. ¿Se llega a un número fijo? ¿Es una propiedad del idioma o de cómo lo hemos medido?
+
+## La teoría
+
+### Lo que falta cuando ya se sabe algo
+
+!!!def:#condicionada Entropía condicionada
+   La **entropía de $Y$ sabiendo $X$** es la media de lo que falta por saber de $Y$ en cada caso:
+   $$H(Y \mid X) = \sum_x p(x)\, H(Y \mid X = x).$$
+
+!!!teorema:#cadena Regla de la cadena
+   $$H(X, Y) = H(X) + H(Y \mid X).$$
+
+!!!demo: Demostración
+   La probabilidad de la pareja es $p(x)\,p(y \mid x)$, y al pasar a sorpresas el producto se hace suma: $\log_2 \frac1{p(x,y)} = \log_2 \frac1{p(x)} + \log_2 \frac1{p(y \mid x)}$. La media del primer trozo es $H(X)$. La del segundo, $H(Y \mid X)$.
+
+Es de sentido común: para saber las dos cosas, primero se averigua una y luego lo que falte de la otra.
+
+!!!teorema:#saber-ayuda Saber nunca estorba
+   $H(Y \mid X) \le H(Y)$, y solo son iguales si $X$ e $Y$ son independientes.
+
+!!!demo: Demostración
+   Hay que ver que $H(X, Y) \le H(X) + H(Y)$. El lado derecho es la media de $\log_2 \frac{1}{p(x)\,p(y)}$. Los productos $p(x)\,p(y)$ suman $1$: son unas probabilidades $q$ para las parejas, las que habría si $X$ e $Y$ no tuvieran nada que ver. Así que esto es [el lema de las probabilidades de otro](../Veinte_Preguntas/index.html#la_teor%C3%ADa/el_lema_que_lo_sostiene_todo). La igualdad exige $p(x,y) = p(x)\,p(y)$, que es la independencia.
+
+!!!def:#mutua Información mutua
+   Lo que $X$ enseña sobre $Y$ es la **información mutua**
+   $$I(X; Y) = H(Y) - H(Y \mid X) = H(X) + H(Y) - H(X, Y).$$
+
+En la segunda forma se ve que es simétrica: $X$ dice de $Y$ tanto como $Y$ de $X$. Es **de media**: un dato concreto puede dejarte con más dudas de las que tenías.
+
+### Un número para todo el idioma
+
+!!!teorema:#tasa La entropía por letra
+   Si las reglas del texto no cambian de un lugar a otro, la entropía de una letra sabiendo las $k$ anteriores no sube al crecer $k$, y se acerca a un límite $h$. Es la **entropía por letra** de la fuente.
+
+!!!demo: Demostración
+   Saber $k + 1$ letras anteriores es saber $k$ y otra más, y saber no estorba: el [[#saber-ayuda]], aplicado dentro de cada caso. Como las reglas son las mismas en todas partes, da igual en qué lugar esté la letra. Tenemos una lista de números que no sube y que nunca baja de cero, así que tiene límite.
+
+!!!def:#redundancia Redundancia
+   Con un alfabeto de $27$ letras, la **redundancia** es $1 - \dfrac{h}{\log_2 27}$: la parte del texto que sobra.
+
+### El juego mide la entropía
+
+Contar grupos largos no se puede: hay $27^{10}$ de diez letras, y ningún libro los trae. Shannon tuvo una idea mejor, que fue preguntar a alguien que ya sabía el idioma [@shannon1951].
+
+!!!teorema:#juego Los intentos bastan
+   Si quien adivina decide siempre de la misma manera a partir de lo ya visto, la lista de **cuántos intentos** le ha costado cada letra contiene la misma información que el texto. Por eso la entropía de los intentos, contados uno a uno, es un techo para $h$.
+
+!!!demo: Demostración
+   Imagina un gemelo suyo, que adivina exactamente igual. Al gemelo solo le mandamos los números: «$1, 1, 4, 1, \dots$». Al empezar, él sabe qué letras diría y en qué orden; si el número es $4$, la letra es la cuarta. Con ella ya puede decidir su orden para la siguiente, y así recupera el texto. Texto e intentos se obtienen uno del otro, y tienen la misma entropía. Y la entropía de una lista, por letra, no pasa de la de sus números mirados de uno en uno, porque saber los anteriores no estorba. Y la del texto, por letra, no baja de $h$: por la [[#cadena]] es la media de lo que falta por saber de cada letra conociendo las anteriores, y ninguno de esos números es menor que $h$.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la máquina juega
+   Aprende con las primeras $180\,000$ letras y adivina las siguientes, que **no** ha visto.
+
+   ~~~~ Julia live
+   prueba = quijote(4000; desde = 180_001)
+   println(" k   a la primera   entropía de los intentos")
+   for k in 0:6
+       hechos = intentos(aprender(quijote(180_000), k), prueba)
+       @printf("%2d %10.0f %% %18.2f\n", k,
+               100count(==(1), hechos) / length(hechos),
+               entropia(values(frecuencias(hechos))))
+   end
+   ~~~~
+
+Recordar ayuda mucho hasta cuatro letras, y después casi nada. No es que el español se acabe ahí: es que esta máquina ha leído poco. Una persona, que conoce palabras y sabe de qué se habla, lo hace mucho mejor. Shannon midió con una, en inglés, entre $0.6$ y $1.3$ bits por letra, contando el espacio como una letra más, que se adivina casi siempre; sin espacios sale algo más. Apostando dinero en vez de contar intentos sale $1.3$ [@cover1978].
+
+### Romper una hipótesis: contar con lo que ya se ha visto
+
+¿Por qué salía casi cero al principio? Porque preguntábamos por el mismo texto con el que habíamos contado. De cada diez grupos distintos de nueve letras del libro, nueve aparecen una sola vez, y tras ellos ha venido **una** letra. Eso no es saber español, es saberse el libro de memoria.
+
+!!!code: Pruébalo: de memoria y de verdad
+   ~~~~ Julia live
+   println(" k   con el mismo texto   con otro texto")
+   for k in 0:7
+       m = aprender(quijote(180_000), k)
+       @printf("%2d %15.2f %18.2f\n", k,
+               condicionada(quijote(180_000), k),
+               bits_por_letra(m, prueba))
+   end
+   ~~~~
+
+La segunda columna engaña. La tercera, no: es lo que cuesta escribir un texto nuevo con las probabilidades aprendidas, y por el lema de siempre **no puede bajar** de la entropía verdadera. Quien mide lo bien que predice con los datos de los que aprendió se está mintiendo.
+
+### Romper otra: que las reglas no cambien
+
+El [[#tasa]] pide que el texto sea igual en todas partes. Un modelo hecho con el Quijote no sirve para una factura.
+
+!!!code: Pruébalo: cambiar de texto
+   ~~~~ Julia live
+   m = aprender(quijote(180_000), 4)
+   carta = """Estimada clienta: le recordamos que su factura de la luz
+     vence el próximo jueves. Puede consultar el consumo en la web."""
+   receta = """Mix the butter with the sugar, add three eggs and bake
+     for forty minutes until a knife comes out clean."""
+   @printf("más Quijote: %.2f\n", bits_por_letra(m, prueba))
+   @printf("una factura: %.2f\n", bits_por_letra(m, carta))
+   @printf("en inglés:   %.2f\n", bits_por_letra(m, receta))
+   ~~~~
+
+Lo que sube es, sobre todo, la divergencia. De paso, tenemos una manera de saber en qué idioma está un texto: el del modelo al que menos le sorprende.
+
+## Resultados
+
+| Qué se sabe | Bits por letra |
+|---|---|
+| nada | $4.75$ |
+| las frecuencias | $4.04$ |
+| la letra anterior | algo más de $3$ |
+| las cuatro anteriores, con un libro | unos $2.5$ |
+| lo que sabe una persona | cerca de $1$ (medido en inglés) |
+
+Y las reglas: $H(X,Y) = H(X) + H(Y \mid X)$; $H(Y \mid X) \le H(Y)$.
+
+## De vuelta al texto tapado
+
+Cada letra de un texto lleva alrededor de **un bit**, y se escribe con casi cinco. Sobran tres de cada cuatro. No quiere decir que se puedan tachar tres de cada cuatro letras: quiere decir que hay una manera de escribir que ocupa la cuarta parte.
+
+Que sobre tanto no es un defecto. Es lo que permite entender a alguien con la boca llena, y lo que permitirá, dentro de unos capítulos, romper un cifrado.
+
+No hemos dicho cómo aprovecharlo. Un compresor no puede tener dentro a una persona que juegue. El [capítulo siguiente](../Lo_que_no_se_Puede_Encoger/index.html) hace uno que aprende mientras lee.
+
+## Más allá del texto
+
+### Máquinas que siguen la frase
+
+Un modelo de lenguaje de los de hoy es este capítulo a lo grande: da probabilidades a lo que sigue, mirando miles de palabras hacia atrás en vez de cuatro letras. Y se entrena para que baje justo el número de nuestra tercera columna, que en ese mundo se llama **entropía cruzada**.
+
+### Crucigramas
+
+Si un idioma no tuviera redundancia, cualquier cuadrícula llena de letras sería un crucigrama, y no tendría gracia. Con demasiada, no habría ninguno. Shannon ya señaló que, para poder hacerlos grandes, la redundancia no puede pasar de la mitad, más o menos.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que recordar unas pocas letras quita la mitad de las dudas. Y un error muy fácil de cometer: medir con lo que ya se ha visto.
+
+!!!note: Lo que dio la teoría
+   - **La resta** que dice cuánto enseña una cosa sobre otra.
+   - **Que el límite existe**, aunque no se pueda contar.
+   - **Un truco para medirlo**: el gemelo que adivina igual.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **lo que se puede adivinar no es información; lo que informa son los fallos**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-mutua Cuánto enseña
+   Dada una tabla con las probabilidades de cada pareja (filas, los valores de $X$; columnas, los de $Y$), calcula la información mutua en bits. Puede haber ceros.
+
+   ~~~~ Julia live ejercicio
+   function informacion_mutua(tabla)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   informacion_mutua([1/2 0; 0 1/2]) ≈ 1
+   abs(informacion_mutua([1/4 1/4; 1/4 1/4])) < 1e-12
+   informacion_mutua([1/2 1/4; 0 1/4]) ≈ 0.31127812445913283
+   informacion_mutua([1/3 0 0; 0 1/3 0; 0 0 1/3]) ≈ log2(3)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function informacion_mutua(tabla)
+       px, py = sum(tabla; dims = 2), sum(tabla; dims = 1)
+       total = 0.0
+       for i in axes(tabla, 1), j in axes(tabla, 2)
+           p = tabla[i, j]
+           p > 0 && (total += p * log2(p / (px[i] * py[j])))
+       end
+       return total
+   end
+   ~~~~
+
+!!!ejercicio:#ej-gemelo El gemelo
+   Haz de gemelo. Quien adivina dice siempre las letras en el orden de `orden(antes)`, una función que recibe el texto ya visto y devuelve la lista de letras. Te llegan los intentos: recupera el texto.
+
+   ~~~~ Julia live ejercicio
+   function recuperar(intentos, orden)
+       return ""   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   recuperar([3, 1, 2], antes -> ['A', 'B', 'C']) == "CAB"
+   recuperar([1, 1, 1], antes -> isempty(antes) ? ['S', 'O'] : antes == "S" ? ['O', 'S'] : ['L', 'S']) == "SOL"
+   recuperar([2, 2, 2, 2], antes -> endswith(antes, "A") ? ['A', 'B'] : ['B', 'A']) == "ABAB"
+   recuperar(Int[], antes -> ['A']) == ""
+   ~~~~
+
+   ~~~~ Julia solucion
+   function recuperar(intentos, orden)
+       visto = ""
+       for n in intentos
+           visto *= orden(visto)[n]
+       end
+       return visto
+   end
+   ~~~~
+
+!!!ejercicio:#ej-siguiente La letra más probable
+   Dado un texto y una letra, di cuál es la que más veces viene justo detrás. Si hay empate, la primera del abecedario (`LUGAR[c]` da el lugar de la letra `c`, con la Ñ en su sitio). Si nunca viene nada detrás, `' '`.
+
+   ~~~~ Julia live ejercicio
+   function tras(txt, letra)
+       return ' '   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   tras("QUEQUIENQUIERE", 'Q') == 'U'
+   tras("ABACABAD", 'A') == 'B'
+   tras("ACAB", 'A') == 'B'
+   tras("HOLA", 'A') == ' '
+   tras("AOAÑ", 'A') == 'Ñ'
+   ~~~~
+
+   ~~~~ Julia solucion
+   function tras(txt, letra)
+       letras, veces = collect(txt), Dict{Char,Int}()
+       for i in 1:length(letras)-1
+           if letras[i] == letra
+               veces[letras[i+1]] = get(veces, letras[i+1], 0) + 1
+           end
+       end
+       isempty(veces) && return ' '
+       return argmin(c -> (-veces[c], LUGAR[c]), keys(veces))
+   end
+   ~~~~
+
+!!!ejercicio:#ej-estorba Un dato que estorba
+   Encuentra dos variables en las que **un** valor concreto de $X$ te deje con más dudas sobre $Y$ que antes de saberlo. Comprueba que, aun así, la media baja.
+
+!!!ejercicio:#ej-consonantes Sin vocales
+   ¿Qué se pierde más, al quitar todas las vocales o al quitar el mismo número de letras sorteadas? Diseña un experimento con dos personas, y calcula cuántos bits por letra llevan las vocales según las frecuencias.
+
+!!!ejercicio:#ej-markov Una fuente de dos letras
+   Una fuente escribe A y B. Tras una A viene otra A con probabilidad $0.9$; tras una B, otra B con probabilidad $0.9$. ¿Cuál es la entropía de una letra suelta? ¿Y sabiendo la anterior? ¿Y sabiendo las dos anteriores?
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,mackay2003"></div>

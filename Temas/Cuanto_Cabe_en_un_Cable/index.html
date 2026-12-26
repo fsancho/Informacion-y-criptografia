@@ -1,0 +1,300 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Cuánto cabe en un cable
+
+Una sonda manda fotos desde más allá de Júpiter con menos potencia que una bombilla. Al llegar, la señal casi no se distingue del ruido. Y las fotos llegan bien. Antes de 1948, quien trabajaba en comunicaciones pensaba que, por un canal con ruido, equivocarse menos exigía hablar cada vez más despacio, y que para no equivocarse nada habría que no decir nada. En este capítulo vemos que **no es así**.
+
+## El problema
+
+!!!note: Un cable que miente una de cada diez
+   Por un cable mandas ceros y unos. Uno de cada diez llega cambiado, y nadie avisa de cuál. Quieres que la probabilidad de leer mal un bit sea de una entre un millón. **¿Cuántos bits útiles puedes mandar por cada bit que pones en el cable?**
+
+Repitiendo cada bit $23$ veces se consigue. Eso es un bit útil de cada $23$. Para una entre un billón, habría que repetir más del doble.
+
+## La idea
+
+:::pieza canal
+
+Sube las repeticiones y mira cómo se limpia el dibujo, y cómo el punto rojo baja **y se va a la izquierda**. Si hubiera que elegir entre los puntos azules, para acertar siempre habría que llegar al cero. La zona verde dice otra cosa.
+
+!!!observacion: La idea
+   Repetir protege cada bit por su cuenta. Si se protegen **muchos a la vez**, los errores se parecen cada vez más a su media, y se sabe para cuántos hay que estar preparado.
+
+## Experimentar
+
+!!!code: Pruébalo: palabras al azar
+   Un código hecho sin ningún cuidado: se sortean las palabras, y al recibir se busca la más parecida. Siempre se gastan cuatro bits por cada bit útil, pero las palabras son cada vez más largas.
+
+   ~~~~ Julia live
+   include("Canal.jl")
+   using Printf
+
+   azar = MersenneTwister(1)
+   p = 0.1
+   println("palabras de…   mensajes   se leen mal")
+   for n in 8:8:48
+       k = n ÷ 4
+       mal = sum(fallos(codigo_al_azar(n, k; azar), n, p; azar,
+                        veces = 400) for _ in 1:10) / 10
+       @printf("%7d bits %10d %11.1f %%\n", n, 2^k, 100mal)
+   end
+   ~~~~
+
+El gasto es el mismo en todas las filas, y el error **baja**. (Repitiendo cada bit cuatro veces, que cuesta lo mismo, doce bits útiles se leerían mal el $29$ % de las veces.) Y eso que hay cada vez más palabras con las que confundirse. ¿Seguirá bajando hasta cero? ¿Pasa con cualquier gasto?
+
+!!!code: Pruébalo: con menos gasto
+   Ahora, tres bits útiles de cada cuatro.
+
+   ~~~~ Julia live
+   for n in 4:4:20
+       k = 3n ÷ 4
+       mal = sum(fallos(codigo_al_azar(n, k; azar), n, p; azar,
+                        veces = 400) for _ in 1:10) / 10
+       @printf("%7d bits %10d %11.1f %%\n", n, 2^k, 100mal)
+   end
+   ~~~~
+
+Aquí alargar las palabras lo **empeora**. En algún sitio entre un cuarto y tres cuartos hay una frontera. ¿Dónde?
+
+## La teoría
+
+### Lo que deja pasar un canal
+
+!!!def:#canal Canal y capacidad
+   Un **canal** dice, para cada cosa $X$ que se manda, con qué probabilidad llega cada $Y$, y cada vez que se usa lo hace por su cuenta, sin acordarse de las anteriores. Su **capacidad** es la mayor [información mutua](../La_Letra_que_Sigue/index.html#la_teor%C3%ADa/lo_que_falta_cuando_ya_se_sabe_algo) entre lo que se manda y lo que llega, eligiendo como mejor convenga con qué frecuencia se manda cada cosa:
+   $$C = \max I(X; Y).$$
+
+!!!teorema:#simetrico La capacidad de nuestro cable
+   Si cada bit se cambia con probabilidad $p$, la capacidad es $C = 1 - h(p)$, donde $h(p) = p \log_2 \frac1p + (1 - p)\log_2 \frac{1}{1-p}$.
+
+!!!demo: Demostración
+   Sabiendo lo que se mandó, de lo que llega solo se ignora si hubo error: $H(Y \mid X) = h(p)$, se mande lo que se mande. Entonces $I(X;Y) = H(Y) - h(p)$. Como $Y$ toma dos valores, $H(Y) \le 1$, y vale $1$ si se mandan tantos ceros como unos.
+
+Con $p = 0.1$, $C = 0.531$. Con $p = 0.5$, nada: lo que llega no tiene que ver con lo que se manda. Y con $p = 1$, otra vez $C = 1$: un cable que miente **siempre** es tan bueno como uno que no miente nunca.
+
+### Cuántas palabras hay cerca
+
+!!!lema:#bola Las palabras cercanas
+   Si $q \le \frac12$, las palabras de $n$ bits que están a distancia $nq$ o menos de una dada son como mucho $2^{n h(q)}$.
+
+!!!demo: Demostración
+   Tiramos $n$ veces una moneda que sale cara con probabilidad $q$. Una lista concreta con $k$ caras tiene probabilidad $q^k (1-q)^{n-k}$. Si $k \le nq$, y como $q \le 1 - q$, esa probabilidad es al menos $q^{nq}(1-q)^{n - nq} = 2^{-n h(q)}$. Las listas con $nq$ caras o menos tienen entre todas probabilidad $1$ como mucho. No puede haber más de $2^{n h(q)}$.
+
+### El teorema
+
+!!!teorema:#shannon Codificación del canal (Shannon, 1948)
+   Sea $R$ el número de bits útiles por bit mandado.
+
+   - Si $R < C$, hay códigos con palabras largas en los que la probabilidad de leer mal un mensaje es tan pequeña como se quiera.
+   - Si $R > C$, no: con palabras largas, la probabilidad de acertar se acerca a cero, sea cual sea el código.
+
+!!!demo: Demostración de la primera parte
+   La hacemos para nuestro cable, con $p < \frac12$. (Si $p > \frac12$, se cambia todo lo que llega; con $p = \frac12$, $C = 0$ y no hay nada que demostrar.) Para otros canales la idea es la misma.
+
+   **Se sortean las palabras**, $2^{nR}$ palabras de $n$ bits a cara o cruz. Quien recibe busca las que estén a distancia $n(p + \delta)$ o menos de lo que llega, con $\delta$ pequeño, para que $p + \delta \le \frac12$. Si hay justo una, la da por buena. Puede fallar por dos motivos.
+
+   *El cable se ha equivocado más de $n(p+\delta)$ veces.* La media es $np$, y por la ley de los grandes números esto ocurre cada vez menos.
+
+   *Otra palabra también está cerca.* Una palabra sorteada cae en cualquiera de las $2^n$ con la misma probabilidad, y cerca de lo que llega hay como mucho $2^{n h(p + \delta)}$, por el [[#bola]]. Cae ahí con probabilidad $2^{-n(1 - h(p+\delta))}$ como mucho. Hay menos de $2^{nR}$ palabras rivales, y la probabilidad de que **alguna** caiga no pasa de
+   $$2^{nR} \cdot 2^{-n(1 - h(p+\delta))} = 2^{-n\,(1 - h(p + \delta) - R)}.$$
+   Como $R < 1 - h(p)$, con $\delta$ bastante pequeño el paréntesis es positivo, y esto se va a cero.
+
+   Así que la **media** de los fallos, entre todos los códigos que se pueden sortear, se va a cero. Alguno tiene que ser al menos tan bueno como la media.
+
+Es una demostración muy rara. No enseña ningún código bueno: demuestra que casi todos lo son.
+
+!!!demo: Demostración de la segunda parte
+   Quien recibe reparte las $2^n$ palabras que pueden llegar entre los $2^{nR}$ mensajes: a cada uno, las que leería como él. El ruido típico del cable tiene, para cada lista de errores, una probabilidad de $2^{-n(h(p) - \varepsilon)}$ como mucho. Lo no típico tiene una probabilidad que se va a cero. Sumando todos los mensajes, lo típico acierta con probabilidad
+   $$\frac{1}{2^{nR}} \cdot 2^n \cdot 2^{-n(h(p) - \varepsilon)} = 2^{-n\,(R - C - \varepsilon)}$$
+   como mucho. Si $R > C$, se elige $\varepsilon$ menor que la diferencia, y se va a cero.
+
+La frontera estaba en $0.531$. Un cuarto queda a un lado; tres cuartos, al otro.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la frontera
+   Un código sorteado de cada tamaño, con dos longitudes. La línea vertical es la capacidad.
+
+   ~~~~ Julia live
+   using Plots
+   figura = vline([capacidad(p)]; label = "capacidad", color = :black,
+                  xlabel = "bits útiles por bit mandado",
+                  ylabel = "se leen mal", legend = :topleft,
+                  ylims = (0, 1))
+   for n in (10, 20)
+       ks = 1:min(n, 16)
+       ys = [sum(fallos(codigo_al_azar(n, k; azar), n, p; azar,
+                        veces = k > 12 ? 60 : 300) for _ in 1:6) / 6
+             for k in ks]
+       plot!(figura, ks ./ n, ys; marker = :circle,
+             label = "palabras de $n")
+   end
+   figura
+   ~~~~
+
+El escalón todavía es una cuesta: $20$ bits son pocos. Pero ya se ve que gira alrededor de donde debe.
+
+!!!code: Pruébalo: la capacidad de otros canales
+   Se busca la mejor manera de mandar en un canal que solo se equivoca en un sentido: los unos llegan mal la mitad de las veces, los ceros nunca.
+
+   ~~~~ Julia live
+   cojo = [1 0; 1/2 1/2]
+   xs = 0:0.001:1                       # con qué frecuencia mandar un 1
+   is = [informacion([1 - x, x], cojo) for x in xs]
+   @printf("capacidad %.4f, mandando un 1 el %.0f %% de las veces\n",
+           maximum(is), 100xs[argmax(is)])
+   @printf("con tantos ceros como unos: %.4f\n",
+           informacion([1/2, 1/2], cojo))
+   ~~~~
+
+El uno, que es el que se estropea, conviene usarlo menos.
+
+### Romper una hipótesis: palabras cortas
+
+El teorema habla de palabras **largas**, y no dice cuánto. Con $48$ bits todavía se falla más de lo que se quisiera. Y al alargar aparece otro problema: buscar la más parecida entre $2^{nR}$ palabras. Con $n = 1000$ y $R = \frac12$ son $2^{500}$. No hay ordenador que las mire. Y para un código cualquiera no se conoce un camino mejor: encontrar la palabra más cercana es de los problemas que se consideran intratables [@berlekamp1978].
+
+Aquí se separan dos preguntas: qué es **posible** y qué se puede hacer **deprisa**. Shannon contestó la primera en 1948. La segunda costó casi cincuenta años.
+
+### Romper otra: que los errores vayan por libre
+
+Si los errores vienen a rachas, el [[#bola]] cuenta de más: las listas de errores que de verdad ocurren son **menos** que las que hemos contado. El ruido se puede adivinar un poco, su entropía es menor, y la capacidad es mayor. Lo malo no es el ruido con reglas, sino el que no tiene ninguna.
+
+## Resultados
+
+| Canal | Capacidad |
+|---|---|
+| cambia un bit con probabilidad $p$ | $1 - h(p)$ |
+| el mismo, $p = 0.1$ | $0.531$ |
+| **borra** un bit con probabilidad $e$, y se ve que falta | $1 - e$ |
+| cualquiera | $\max I(X;Y)$ |
+
+| Bits útiles por bit | ¿Se puede sin errores? |
+|---|---|
+| menos de $C$ | tan pocos como se quiera |
+| más de $C$ | no, y casi todo sale mal |
+
+## De vuelta al cable
+
+Con un cable que se equivoca una de cada diez veces caben **$0.53$ bits** útiles por bit. Es decir, basta mandar algo menos del doble. Y lo más llamativo: da lo mismo que quieras un error entre un millón o entre un billón. Pagas en longitud de las palabras y en trabajo de quien las lee, no en velocidad.
+
+Lo que no hemos dado es un código que se pueda usar. El [capítulo siguiente](../Una_Mancha_en_el_Codigo/index.html) construye uno muy bueno para otro tipo de estropicio.
+
+## Más allá del cable
+
+### Cincuenta años de búsqueda
+
+En 1993, un equipo que trabajaba en Francia presentó unos códigos que se quedaban a un paso del límite de Shannon [@berrou1993]. Al principio mucha gente pensó que se habían equivocado al medir. La idea: dos lectores que se pasan sus dudas el uno al otro, varias veces. Al poco se redescubrió otra parecida, de 1962, que en su momento ningún ordenador podía ejecutar [@gallager1962]. Hoy van en los teléfonos, junto con otros de los que además se ha **demostrado** que llegan a la capacidad [@arikan2009].
+
+### Comprimir y luego proteger
+
+Para mandar un texto, primero se quita lo que sobra y después se añade lo que hace falta. Parece absurdo quitar para volver a poner. Pero lo que sobra en un idioma no está pensado para el ruido de un cable. Con palabras largas, hacerlo en dos pasos no pierde nada: cabe el mensaje si su entropía es menor que la capacidad.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que unas palabras elegidas a cara o cruz, si son largas, son mejores que repetir. Y que hay una frontera.
+
+!!!note: Lo que dio la teoría
+   - **Dónde está**: en la información mutua, $1 - h(p)$ para nuestro cable.
+   - **Que por debajo se puede todo**, con una demostración que no construye nada.
+   - **Que por encima no se puede nada**, y no es culpa de quien lo intente.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un canal con ruido tiene una velocidad, y por debajo de ella se puede hablar casi sin errores**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-repite Cuántas veces repetir
+   Calcula el menor número **impar** de repeticiones con el que la mayoría falla con probabilidad menor que `meta`, si cada bit se cambia con probabilidad `p`.
+
+   ~~~~ Julia live ejercicio
+   function repeticiones(p, meta)
+       return 1   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   repeticiones(0.1, 0.05) == 3
+   repeticiones(0.1, 0.2) == 1
+   repeticiones(0.1, 1e-6) == 23
+   repeticiones(0.01, 1e-6) == 7
+   repeticiones(0.3, 0.01) == 31
+   ~~~~
+
+   ~~~~ Julia solucion
+   function repeticiones(p, meta)
+       n = 1
+       while sum(binomial(big(n), k) * p^k * (1 - p)^(n - k)
+                 for k in (n+1)÷2:n) >= meta
+           n += 2
+       end
+       return n
+   end
+   ~~~~
+
+!!!ejercicio:#ej-cerca La palabra más cercana
+   Dado un código (lista de textos de ceros y unos) y lo que ha llegado, devuelve la palabra más cercana. Si hay empate entre dos o más, `"?"`.
+
+   ~~~~ Julia live ejercicio
+   function leer_palabra(codigo, llega)
+       return "?"   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   leer_palabra(["00000", "11100", "00111"], "10100") == "11100"
+   leer_palabra(["00000", "11100", "00111"], "00111") == "00111"
+   leer_palabra(["0000", "1111"], "0101") == "?"
+   leer_palabra(["0000", "0011", "1111"], "0001") == "?"
+   leer_palabra(["111", "000", "100"], "111") == "111"
+   leer_palabra(["000", "011", "101"], "000") == "000"
+   ~~~~
+
+   ~~~~ Julia solucion
+   function leer_palabra(codigo, llega)
+       d = [count(a != b for (a, b) in zip(c, llega)) for c in codigo]
+       cerca = findall(==(minimum(d)), d)
+       return length(cerca) == 1 ? codigo[cerca[1]] : "?"
+   end
+   ~~~~
+
+!!!ejercicio:#ej-ruido ¿Cuánto ruido se aguanta?
+   Calcula la mayor probabilidad de error `p` (hasta $\frac12$) con la que todavía se pueden mandar `R` bits útiles por bit. Da `p` con seis decimales buenos. Como la capacidad baja al subir $p$, basta ir partiendo por la mitad.
+
+   ~~~~ Julia live ejercicio
+   function aguanta(R)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   abs(aguanta(0.5) - 0.11002786) < 1e-5
+   abs(aguanta(0.9) - 0.01298686) < 1e-5
+   abs(aguanta(0.1) - 0.31601935) < 1e-5
+   aguanta(0.99) < aguanta(0.3)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function aguanta(R)
+       C(p) = p == 0 ? 1.0 : 1 + p * log2(p) + (1 - p) * log2(1 - p)
+       desde, hasta = 0.0, 0.5
+       while hasta - desde > 1e-9
+           medio = (desde + hasta) / 2
+           C(medio) >= R ? (desde = medio) : (hasta = medio)
+       end
+       return desde
+   end
+   ~~~~
+
+!!!ejercicio:#ej-borra Un cable que borra
+   Un cable no cambia los bits, pero pierde uno de cada cuatro y se ve cuál falta. Demuestra que su capacidad es $\frac34$. ¿Por qué es mucho mejor que uno que cambia uno de cada cuatro?
+
+!!!ejercicio:#ej-teclado Un teclado malo
+   Un teclado de $26$ teclas escribe la letra pulsada o la siguiente, a cara o cruz (tras la última, la primera). ¿Cuál es su capacidad? Encuentra una manera de usarlo **sin ningún error** que la alcance.
+
+!!!ejercicio:#ej-serie Dos cables seguidos
+   La salida de un cable con error $p$ entra en otro igual. ¿Cuál es la probabilidad de error de los dos juntos? Comprueba que la capacidad baja. ¿Qué ocurre con muchos seguidos? ¿Y si en medio se lee y se corrige?
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,cover2005,mackay2003"></div>

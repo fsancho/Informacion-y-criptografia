@@ -1,0 +1,283 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Un secreto perfecto
+
+Se puede cifrar un mensaje de modo que nadie lo rompa jamás. No «que cueste mucho»: que no se pueda, ni con todos los ordenadores del mundo ni con los que se inventen. Se sabe hacer desde hace más de un siglo, con lápiz y papel, y está **demostrado**. Se ha usado entre gobiernos y entre espías. Entonces, ¿por qué no lo usa tu teléfono? Porque también está demostrado cuánto cuesta.
+
+## El problema
+
+!!!note: Un sobre transparente
+   Ana manda a Bruno un mensaje cifrado, y Eva lo ve. Eva tiene todo el tiempo y todos los ordenadores que quiera. **¿Puede Ana cifrarlo de forma que verlo no le sirva a Eva absolutamente de nada?**
+
+«De nada» hay que tomarlo en serio. Antes de ver el mensaje, Eva ya sabe cosas: que estará en español, que quizá hable del lunes. Lo que se pide es que después sepa **lo mismo**.
+
+## La idea
+
+:::pieza cuaderno
+
+El cuaderno es una hoja de cuadritos sorteados a cara o cruz. Se suma al dibujo sin llevar: donde el cuaderno tiene un cuadrito negro, se cambia el color. Lo que queda parece ruido. Pulsa *Usar el mismo cuaderno* y mira el cuadro verde.
+
+!!!observacion: La idea
+   Si a algo se le suma un número sorteado, el resultado es **otro número sorteado**. Da igual qué fuera lo primero.
+
+## Experimentar
+
+!!!code: Pruébalo: el mismo cifrado, tres mensajes
+   Ana cifra. Eva prueba con otros cuadernos.
+
+   ~~~~ Julia live
+   include("Cuaderno.jl")
+   azar = MersenneTwister(2)
+   k = cuaderno(11; azar)
+   secreto = sumar("NOSVEMOSHOY", k)
+   println("cifrado: ", secreto)
+   for otro in ("NOSVEMOSHOY", "NOVAYASALLÍ", "MEQUEDOAQUÍ")
+       este = mod.(numeros(secreto) .- numeros(otro), 27)
+       println(rpad(texto(este), 13), " → ", restar(secreto, este))
+   end
+   ~~~~
+
+Hay un cuaderno que da cada mensaje de once letras. Probándolos todos, Eva obtiene **todos los mensajes posibles**, y ninguno destaca. Compáralo con [la clave que se repite](../La_Clave_que_se_Repite/index.html), donde el bueno se reconocía al verlo.
+
+!!!code: Pruébalo: ¿se nota qué letra era?
+   Se cifra muchas veces una A, y muchas veces una E.
+
+   ~~~~ Julia live
+   using Printf
+   for letra in ("A", "E")
+       salen = [sumar(letra, cuaderno(1; azar)) for _ in 1:27_000]
+       veces = [count(==(string(c)), salen) for c in ABC]
+       println(letra, " → de 27000, cada letra sale entre ",
+               minimum(veces), " y ", maximum(veces), " veces")
+   end
+   ~~~~
+
+Las dos dan lo mismo: cada letra, unas mil veces. ¿Hace falta una clave tan larga? ¿Y se puede volver a usar el cuaderno?
+
+## La teoría
+
+### Qué es no decir nada
+
+!!!def:#perfecto Secreto perfecto
+   Un cifrado es **perfecto** si, para cada mensaje $m$ y cada cifrado $c$ que pueda aparecer,
+   $$P(M = m \mid C = c) = P(M = m).$$
+   Es decir, si $M$ y $C$ son independientes: $I(M; C) = 0$.
+
+La probabilidad de la derecha es lo que Eva creía antes. La de la izquierda, lo que cree después de mirar.
+
+!!!def:#cuaderno Cuaderno de un solo uso
+   La clave son tantos números de $0$ a $26$ como letras tiene el mensaje, sorteados por separado y todos con la misma probabilidad. Se suman al mensaje y **no se vuelven a usar**.
+
+!!!teorema:#otp El cuaderno es perfecto
+   Con un cuaderno de un solo uso para mensajes de $n$ letras, el secreto es perfecto.
+
+!!!demo: Demostración
+   Fijamos un mensaje $m$. Que salga el cifrado $c$ es que el cuaderno sea justo $c - m$. Es **un** cuaderno de los $27^n$ que hay, así que
+   $$P(C = c \mid M = m) = \frac{1}{27^n},$$
+   sea cual sea $m$. Como no depende de $m$, tampoco cambia al hacer la media entre todos los mensajes: $P(C = c) = \frac{1}{27^n}$. Y por la regla de Bayes,
+   $$P(M = m \mid C = c) = \frac{P(C = c \mid M = m)\,P(M = m)}{P(C = c)} = P(M = m).$$
+
+No se ha usado nada sobre el idioma, ni sobre lo lista que sea Eva. Ni siquiera que el mensaje sea largo.
+
+### Lo que cuesta
+
+¿Se podría hacer lo mismo con una clave más corta?
+
+!!!teorema:#precio El precio (Shannon, 1949)
+   Si un cifrado es perfecto y con la clave se puede descifrar, entonces
+   $$H(K) \ge H(M).$$
+   Además, tiene que haber al menos tantas claves como mensajes posibles.
+
+!!!demo: Demostración
+   Como es perfecto, ver $C$ no quita ninguna duda sobre $M$: $H(M) = H(M \mid C)$. Por otra parte, ignorar dos cosas a la vez es tener por lo menos tanta duda como ignorar una, y con la regla de la cadena
+   $$H(M \mid C) \le H(M, K \mid C) = H(K \mid C) + H(M \mid K, C).$$
+   Con la clave y el cifrado se recupera el mensaje: lo último es cero. Y $H(K \mid C) \le H(K)$. En total, $H(M) \le H(K)$.
+
+   Para contar claves: fijamos un cifrado $c$ que pueda aparecer. Ningún mensaje posible se puede descartar, así que cada uno tiene alguna clave que lleva de $c$ a él. Una misma clave no puede llevar a dos. Hay tantas claves como mensajes, por lo menos.
+
+La clave tiene que tener tanta duda **como el mensaje**. Para mandar un disco entero, otro disco de claves. Y Bruno tiene que tenerlo de antemano, por un camino seguro. No es que nadie haya encontrado un truco mejor: no lo hay.
+
+### Por qué un solo uso
+
+Si se cifran dos mensajes con el mismo cuaderno, $c_1 = m_1 + k$ y $c_2 = m_2 + k$, Eva los resta:
+
+$$c_1 - c_2 = m_1 - m_2.$$
+
+**El cuaderno ha desaparecido.** Queda la diferencia de dos textos en español, y eso no es ruido. El [[#otp]] no vale para los dos mensajes juntos, porque su cuaderno ya no está sorteado: la segunda mitad es una copia de la primera.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: cuántos bits se escapan
+   Lo que enseña cada letra cifrada, calculado exactamente, según cómo se elija el cuaderno.
+
+   ~~~~ Julia live
+   justo = fill(1 / 27, 27)
+   sin_z = [fill(1 / 26, 26); 0]
+   @printf("sorteado:                  %.4f bits por letra\n",
+           filtra(ESPAÑOL, justo))
+   @printf("sorteado, pero nunca Z:    %.4f\n",
+           filtra(ESPAÑOL, sin_z))
+   @printf("letras de un libro:        %.4f\n",
+           filtra(ESPAÑOL, ESPAÑOL))
+   @printf("siempre la misma letra:    %.4f\n",
+           filtra(ESPAÑOL, [1.0; zeros(26)]))
+   ~~~~
+
+Con el cuaderno sorteado, cero. No «casi cero».
+
+### Romper una hipótesis: usarlo dos veces
+
+!!!code: Pruébalo: una palabra que se desliza
+   Dos trozos del *Quijote*, cifrados con el mismo cuaderno. Eva supone que en el primero sale CABALLERO. No sabe dónde: prueba en todos los sitios, y mira si lo que saldría en el **otro** mensaje suena a español.
+
+   ~~~~ Julia live
+   m1 = quijote(120; desde = 5740)
+   m2 = quijote(120; desde = 60_000)
+   k = cuaderno(120; azar)
+   c1, c2 = sumar(m1, k), sumar(m2, k)
+   resta = mod.(numeros(c1) .- numeros(c2), 27)
+   for (nota, lugar, trozo) in first(deslizar(resta, "CABALLERO"), 4)
+       @printf("%6.2f  lugar %3d  %s\n", nota, lugar, trozo)
+   end
+   i = findfirst("CABALLERO", m1)[1]
+   println("de verdad está en el $i, y debajo hay ", m2[i:i+8])
+   ~~~~
+
+Con una palabra acertada se leen nueve letras del otro mensaje. Esas dan pistas para alargarlas, y lo que se alarga en uno descubre más del otro. Así, tirando del hilo, se leen los dos.
+
+No es un juego. A comienzos de los años cuarenta, con las prisas de la guerra, la Unión Soviética imprimió por duplicado miles de hojas de sus cuadernos. Eso bastó para que se leyera una parte de sus mensajes [@kahn1996].
+
+### Romper otra: un cuaderno que no sea sorteado
+
+La tabla de antes ya lo enseña. Con un libro como cuaderno, cada letra, mirada sola, deja escapar $0.66$ bits. Mirando varias seguidas es más, porque ni el mensaje ni el libro son letras sueltas. Con unas cuantas se acumula, y el español tiene mucho que sobra. En la demostración falla la primera línea: $P(C = c \mid M = m)$ ya no es $\frac{1}{27^n}$, y depende de $m$.
+
+Aquí «sorteado» quiere decir sorteado **de verdad**. Los números que da un programa salen todos de uno inicial. Si ese número tiene $64$ bits, hay $2^{64}$ cuadernos, no $27^n$. Lo que pasa entonces es el tema de [Una máquina de fabricar claves](../Una_Maquina_de_Fabricar_Claves/index.html).
+
+## Resultados
+
+| Cómo es la clave | Bits por letra que se escapan |
+|---|---|
+| sorteada, tan larga como el mensaje, una vez | $0$ |
+| sorteada, usada dos veces | $m_1 - m_2$, entero |
+| el texto de un libro | $0.66$ mirando cada letra sola; más, si se miran juntas |
+| una palabra que se repite | todo, si el mensaje es largo |
+
+| Para un secreto perfecto | |
+|---|---|
+| duda de la clave | al menos la del mensaje: $H(K) \ge H(M)$ |
+| claves | al menos tantas como mensajes |
+| ordenadores de Eva | da igual cuántos |
+
+## De vuelta al sobre transparente
+
+**Sí se puede.** Ana suma al mensaje una lista de números sorteados, igual de larga, y la quema después. Eva se queda exactamente como estaba. Pero Ana y Bruno han tenido que verse antes y repartirse tantos números secretos como letras se vayan a decir.
+
+Ese es el coste, y no se puede rebajar. Lo que resta del libro sale de ahí. Todo cifrado con claves cortas es, en principio, **rompible**: a Eva le basta con probarlas todas. Cuando algo se considera seguro es porque nadie sabe hacerlo en un tiempo razonable, no porque sea imposible.
+
+## Más allá del secreto
+
+### Guardar un secreto no es proteger un mensaje
+
+El cuaderno impide leer, pero no impide **cambiar**. Si Eva sabe que en el lugar $20$ va la cifra de una cantidad, puede sumarle uno al cifrado, y Bruno leerá uno más. Ni ella sabrá cuánto pone ni Bruno que lo han tocado. Para notarlo hace falta otra cosa, y la veremos en [La huella de un fichero](../La_Huella_de_un_Fichero/index.html).
+
+### El teléfono rojo
+
+La línea directa entre Washington y Moscú, instalada en 1963, era un teletipo y se cifraba con cuadernos de un solo uso, en cintas que llevaba cada embajada. Tenía una ventaja: ninguna de las dos partes le enseñaba a la otra nada sobre sus propios métodos.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que con el cuaderno todos los mensajes son igual de posibles, y que con dos usos se cae.
+
+!!!note: Lo que dio la teoría
+   - **Qué quiere decir «no saber nada»**: independencia, cero bits.
+   - **Una demostración de seguridad** que no supone nada sobre quien ataca.
+   - **Su precio exacto**: una clave con tanta duda como el mensaje.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **el secreto perfecto existe, y cuesta una clave tan larga como todo lo que se quiera callar**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-coartada Una coartada
+   A Ana la obligan a entregar el cuaderno. Escribe la función que, dados el cifrado y un mensaje inocente (dos listas de números de la misma longitud), da el cuaderno que «demuestra» que decía eso.
+
+   ~~~~ Julia live ejercicio
+   function coartada(cifrado, inocente)
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   coartada([5, 5], [5, 0]) == [0, 5]
+   coartada([0], [1]) == [26]
+   mod.([4, 19, 26] .+ coartada([1, 2, 3], [4, 19, 26]), 27) == [1, 2, 3]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function coartada(cifrado, inocente)
+       return mod.(cifrado .- inocente, 27)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-otro El otro mensaje
+   Dos mensajes se han cifrado con el mismo cuaderno, y del primero ya se conoce el texto. Devuelve el segundo, en números.
+
+   ~~~~ Julia live ejercicio
+   function el_otro(c1, c2, m1)
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   el_otro([3, 4], [5, 6], [3, 4]) == [5, 6]
+   el_otro([0, 10], [26, 3], [20, 1]) == [19, 21]
+   el_otro([7], [7], [12]) == [12]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function el_otro(c1, c2, m1)
+       k = mod.(c1 .- m1, 27)
+       return mod.(c2 .- k, 27)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-es-perfecto ¿Es perfecto?
+   Un cifrado se da con una tabla: `tabla[k, m]` es en qué se convierte el mensaje `m` con la clave `k`, y todas las claves son igual de probables. Di si es perfecto. (Cada cifrado tiene que salir las mismas veces con todos los mensajes.)
+
+   ~~~~ Julia live ejercicio
+   function es_perfecto(tabla)
+       return false   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   es_perfecto([1 2; 2 1]) == true
+   es_perfecto([1 2; 1 2]) == false
+   es_perfecto([1 2 3; 2 3 1; 3 1 2]) == true
+   es_perfecto([1 2 3; 2 3 1]) == false
+   es_perfecto([1 2; 2 1; 1 2; 2 1]) == true
+   es_perfecto([1 2; 2 1; 1 2]) == false
+   es_perfecto([1 2; 4 3]) == false
+   es_perfecto([1 2 1; 2 1 3]) == false
+   ~~~~
+
+   ~~~~ Julia solucion
+   function es_perfecto(tabla)
+       return all(sort(tabla[:, m]) == sort(tabla[:, 1])
+                  for m in axes(tabla, 2))
+   end
+   ~~~~
+
+!!!ejercicio:#ej-nulo Quitar el cero
+   A alguien le preocupa que el cuaderno saque un $0$ y la letra quede sin cifrar, así que quita los ceros. Demuestra que con eso **deja de ser perfecto**. ¿Qué sabe Eva al ver una letra?
+
+!!!ejercicio:#ej-corto Mensajes de cualquier longitud
+   El [[#otp]] habla de mensajes de $n$ letras, con $n$ fijo. Si Ana manda unas veces SÍ y otras NOPUEDO, ¿qué averigua Eva? ¿Cómo se arregla?
+
+!!!ejercicio:#ej-ascii Ceros y unos
+   Demuestra que con bits, sumando sin llevar, el cuaderno también es perfecto. ¿Qué se ha usado de los números de $0$ a $26$ en la demostración? ¿Serviría multiplicar en vez de sumar?
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1949,vernam1926,katz2020"></div>

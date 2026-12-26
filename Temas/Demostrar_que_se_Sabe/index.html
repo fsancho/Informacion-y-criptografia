@@ -1,0 +1,304 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Demostrar que se sabe
+
+Para demostrar que sabes una contraseña, la dices. Y entonces ya la sabe otra persona. Parece que no hay más remedio: ¿cómo va a convencerse alguien de que sabes una cosa sin que se la enseñes? En los años ochenta se descubrió que sí se puede, y de una forma extrema: quien pregunta acaba **convencido y sin haber aprendido nada más**. De ahí sale también una manera de **firmar**, y con ella se cierra el libro.
+
+## El problema
+
+!!!note: La puerta del fondo
+   Una cueva tiene dos pasillos que se juntan al fondo, y donde se juntan hay una puerta que solo se abre con una palabra. Ana dice que la sabe. Bruno no se fía, y Ana no quiere decírsela. **¿Puede Ana convencerlo sin que Bruno aprenda nada?**
+
+## La idea
+
+:::pieza cueva
+
+Haz unas rondas. Después, pulsa *Que Ana no sepa abrir* y repite. Sin saber la palabra se puede tener suerte una vez, pero no diez.
+
+!!!observacion: La idea
+   La pregunta se hace **después** de que Ana haya elegido, y puede ser cualquiera de dos. Para responder siempre bien hay que poder responder a las dos, y eso solo se puede si se sabe.
+
+La cueva es de un artículo de 1990 escrito para contárselo a niños [@quisquater1990].
+
+## Experimentar
+
+!!!code: Pruébalo: cuántas veces cuela
+   ~~~~ Julia live
+   include("Prueba.jl")
+   using Printf
+   azar = MersenneTwister(1)
+   for rondas in (1, 2, 5, 10)
+       cuela = count(cueva(false, rondas; azar) for _ in 1:100_000)
+       sabe = count(cueva(true, rondas; azar) for _ in 1:1000)
+       @printf("%2d rondas: sin saber, %.3f %%; sabiendo, %.0f %%\n",
+               rondas, cuela / 1000, sabe / 10)
+   end
+   ~~~~
+
+Bruno se convence. ¿Y qué ha aprendido? Supongamos que lo graba todo en vídeo y se lo enseña a Carla.
+
+!!!code: Pruébalo: el vídeo de Bruno
+   Un vídeo verdadero, con Ana sabiendo la palabra. Y uno falso, hecho entre dos que no la saben: graban muchas rondas y **cortan** las que salen mal.
+
+   ~~~~ Julia live
+   verdadero = [rand(azar, "AB") for _ in 1:30]     # lo que se pidió
+   falso = Char[]
+   while length(falso) < 30
+       entra, pide = rand(azar, "AB"), rand(azar, "AB")
+       entra == pide && push!(falso, pide)          # se queda
+   end
+   println("uno:  ", join(verdadero))
+   println("otro: ", join(falso))
+   ~~~~
+
+En los dos vídeos se ve lo mismo: alguien grita un lado, y Ana sale por ahí. Carla no puede distinguirlos. El vídeo **no demuestra nada**, aunque a Bruno, que estaba allí e inventó las preguntas, sí lo convenció. ¿Se puede hacer esto con números?
+
+## La teoría
+
+### La cueva, con potencias
+
+Ana tiene un secreto $x$, y ha publicado $y = g^x$, con restos de un primo seguro $p = 2q + 1$ y $g$ de orden $q$. Es la situación del [acuerdo a gritos](../Ponerse_de_Acuerdo_a_Gritos/index.html): de $y$ nadie saca $x$. Quiere demostrar que la sabe.
+
+!!!def:#schnorr La prueba de Schnorr
+   1. Ana sortea $r$ entre $0$ y $q - 1$, y manda $t = g^r$. *(Entra en la cueva.)*
+   2. Bruno sortea una pregunta $c$ entre $0$ y $q - 1$. *(Grita un lado.)*
+   3. Ana responde $s = r + c\,x$, con restos de $q$. *(Sale.)*
+
+   Bruno se da por satisfecho si $g^s \equiv t \cdot y^c \pmod p$.
+
+Si Ana sabe $x$, siempre cuadra: $g^{r + cx} = g^r (g^x)^c$. Ahora, lo demás [@schnorr1991].
+
+!!!teorema:#convence Quien responde a dos, sabe
+   Si alguien, con el mismo $t$, puede responder bien a dos preguntas distintas, entonces de sus respuestas se calcula $x$.
+
+!!!demo: Demostración
+   $g^{s} \equiv t\,y^{c}$ y $g^{s'} \equiv t\,y^{c'}$. Dividiendo, $g^{s - s'} \equiv y^{c - c'} = g^{x (c - c')}$. Como $g$ tiene orden $q$, $s - s' \equiv x\,(c - c') \pmod q$. Y como $q$ es primo y $c \ne c'$, se puede dividir:
+   $$x \equiv (s - s')\,(c - c')^{-1} \pmod q.$$
+
+Quien no sepa $x$ puede responder, para cada $t$ que mande, a **una** pregunta como mucho. Acierta con probabilidad $\frac1q$. Con una sola ronda basta: la cueva tenía dos lados, y esta tiene $q$.
+
+!!!def:#cero Conocimiento cero
+   Una prueba es de **conocimiento cero** si, haga lo que haga quien pregunta, las conversaciones se pueden **imitar**: hay una manera de fabricarlas, sin saber el secreto, que da exactamente las mismas con las mismas probabilidades. Si solo se sabe hacer cuando quien pregunta sortea como es debido, se dice que lo es *con un Bruno honrado*.
+
+Es la forma de decir que no se aprende nada: lo que Bruno se lleva a casa lo podía haber hecho en casa [@goldwasser1989].
+
+!!!teorema:#imita La prueba de Schnorr se puede imitar, con un Bruno honrado
+   Si Bruno sortea su pregunta como es debido, las conversaciones $(t, c, s)$ se pueden fabricar sin saber $x$.
+
+!!!demo: Demostración
+   Se hace **al revés**. Se sortean primero $c$ y $s$, y después se calcula $t = g^s\, y^{-c}$. Cuadra por construcción.
+
+   ¿Salen con las mismas probabilidades? En la conversación verdadera, $r$ y $c$ se sortean, y $s = r + cx$. Para cada $c$ fijo, al recorrer $r$ todos los valores, $s$ también los recorre todos, una vez cada uno. Es decir, $(c, s)$ toma las $q^2$ parejas por igual, y $t$ queda fijado por ellas: $t = g^s y^{-c}$. En la imitada, exactamente lo mismo.
+
+Las dos cosas parecen contradecirse: sin saber $x$ no se puede responder, y sin saber $x$ se puede fabricar una conversación perfecta. La diferencia es **el orden**. En directo, $t$ va antes que la pregunta.
+
+### Firmar: que pregunte la huella
+
+Una firma tiene que convencer a cualquiera, sin estar delante. Hace falta que alguien pregunte, y que Ana no pueda elegir la pregunta. Que la haga una [función resumen](../La_Huella_de_un_Fichero/index.html).
+
+!!!def:#firma Firma de Schnorr
+   Para firmar un mensaje $m$, Ana sortea $r$, calcula $t = g^r$, toma como pregunta $c = \text{huella}(t, m)$ y responde $s = r + cx$. La firma es $(t, s)$. Cualquiera calcula $c$ por su cuenta y comprueba $g^s \equiv t\,y^c$.
+
+Para imitar habría que elegir $c$ antes que $t$. Pero $c$ es la huella de $t$: en cuanto se cambia $t$, cambia la pregunta. Y como el mensaje está dentro de la huella, la firma no se puede pasar a otro [@fiat1987]. (No es una demostración: supone que la huella se porta como un sorteo.)
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: una prueba y una firma
+   ~~~~ Julia live
+   x, y = llaves_schnorr(GRUPO; azar)
+   println("se publica ", y)
+   r, t = comprometer(GRUPO; azar)
+   c = rand(azar, 0:GRUPO.q-1)
+   s = responder(x, r, c, GRUPO)
+   println("¿convence? ", convence(y, t, c, s, GRUPO))
+   inventada = rand(azar, 0:GRUPO.q-1)
+   println("¿y al tuntún? ", convence(y, t, c, inventada, GRUPO))
+
+   f = firmar("Debo 100 euros a Bruno", x, GRUPO; azar)
+   println("firma buena:   ",
+           firma_buena("Debo 100 euros a Bruno", f, y, GRUPO))
+   println("otro mensaje:  ",
+           firma_buena("Debo 900 euros a Bruno", f, y, GRUPO))
+   ~~~~
+
+!!!code: Pruébalo: ¿se distinguen las imitadas?
+   Con un primo pequeño se pueden contar todas. Hacemos muchas conversaciones de las dos clases y miramos con qué frecuencia sale cada $t$.
+
+   ~~~~ Julia live
+   chico = (p = 23, q = 11, g = 4)
+   X, Y = 7, potencia(4, 7, 23)
+   function verdadera()
+       r, t = comprometer(chico; azar)
+       c = rand(azar, 0:10)
+       return t, c, responder(X, r, c, chico)
+   end
+   N = 121_000
+   for (nombre, hacer) in (("verdaderas", verdadera),
+                           ("imitadas", () -> fingir(Y, chico; azar)))
+       cuenta = Dict{Any,Int}()
+       for _ in 1:N
+           v = Int.(hacer())
+           cuenta[v] = get(cuenta, v, 0) + 1
+       end
+       println(rpad(nombre, 11), length(cuenta), " distintas; cada una, ",
+               "entre ", minimum(values(cuenta)), " y ",
+               maximum(values(cuenta)), " veces")
+   end
+   ~~~~
+
+$121 = 11^2$ conversaciones, unas mil veces cada una, en los dos casos.
+
+### Romper una hipótesis: que la pregunta no se sepa
+
+!!!code: Pruébalo: si se adivina la pregunta
+   Bruno, por comodidad, pregunta siempre $c = 5$. Alguien que no sabe $x$ se aprovecha.
+
+   ~~~~ Julia live
+   c = big(5)
+   s = rand(azar, 0:GRUPO.q-1)                # primero la respuesta
+   t = producto(potencia(GRUPO.g, s, GRUPO.p),
+                potencia(invmod(y, GRUPO.p), c, GRUPO.p), GRUPO.p)
+   println("sin saber el secreto, ¿convence? ",
+           convence(y, t, c, s, GRUPO))
+   ~~~~
+
+### Romper otra: usar dos veces la misma $r$
+
+!!!code: Pruébalo: un sorteo que se repite
+   El programa de Ana tiene un fallo, y firma dos mensajes con la misma $r$.
+
+   ~~~~ Julia live
+   r, t = comprometer(GRUPO; azar)
+   c1, c2 = pregunta(t, "HOLA", GRUPO), pregunta(t, "ADIOS", GRUPO)
+   s1, s2 = responder(x, r, c1, GRUPO), responder(x, r, c2, GRUPO)
+   hallada = mod((s1 - s2) * invmod(mod(c1 - c2, GRUPO.q), GRUPO.q),
+                 GRUPO.q)
+   println("el secreto de Ana, sacado de dos firmas: ", hallada == x)
+   ~~~~
+
+Es el [[#convence]], usado en contra. La cuenta que demuestra que Ana sabe el secreto es la que lo **saca** si se la obliga a responder dos veces. En 2010 se supo que una consola de videojuegos firmaba siempre con el mismo número, y así se obtuvo la clave del fabricante. Es el mismo error que usar [dos veces el cuaderno](../Un_Secreto_Perfecto/index.html).
+
+## Resultados
+
+| | Cueva, $n$ rondas | Schnorr, una ronda |
+|---|---|---|
+| quien sabe, convence | siempre | siempre |
+| quien no sabe, cuela | $2^{-n}$ | $\frac1q$ |
+| se puede imitar después | sí | sí |
+
+| Quién pregunta | Qué se tiene |
+|---|---|
+| una persona, en directo, que sortea | una prueba que solo convence a esa persona |
+| la huella del mensaje | una firma que convence a cualquiera |
+
+## De vuelta a la cueva
+
+**Ana puede convencer a Bruno sin que aprenda nada.** Ni la palabra, ni una letra, ni siquiera algo que le sirva para convencer a otra persona. Bruno cree a Ana porque las preguntas las puso él, y en ese momento.
+
+Con esto se cierran los huecos que habíamos ido dejando. Con una firma, Ana sabe [con quién se pone de acuerdo](../Ponerse_de_Acuerdo_a_Gritos/index.html), y Bruno, de quién es [la huella](../La_Huella_de_un_Fichero/index.html) que le ha llegado. Queda uno, más pequeño: saber que la $y$ publicada es de verdad la de Bruno. Basta con comprobarlo **una vez**, o con que lo firme alguien de quien ya se conoce la suya. Eso es un **certificado**, y tu navegador trae de fábrica una lista de esos «alguien».
+
+Al abrir una página segura pasan, en menos de un segundo, casi todas las cosas de este libro: un acuerdo, una firma, un cuaderno fabricado y una huella en cada mensaje.
+
+## Más allá de la cueva
+
+### Todo lo que se puede comprobar
+
+Lo que hemos hecho con una potencia se puede hacer con **cualquier** cosa que sea fácil de comprobar: que un sudoku tiene solución, que un mapa se puede colorear con tres colores, que una lista de pagos cuadra. Si hay cuentas difíciles de deshacer, siempre se puede convencer de que se tiene la solución sin enseñarla.
+
+### Demostrar la edad sin decir la fecha
+
+Con estas pruebas se puede enseñar que alguien es mayor de edad, o que está en una lista, sin decir quién es ni cuándo nació. Ya se estudia para los documentos de identidad electrónicos. Lo que durante siglos ha sido lo mismo, **identificarse** y **demostrar algo de uno**, se puede separar.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que diez preguntas bastan para no dudar, y que un vídeo de las diez no demuestra nada.
+
+!!!note: Lo que dio la teoría
+   - **Por qué convence**: quien puede responder a dos preguntas tiene el secreto.
+   - **Qué es no enseñar nada**: que se pueda imitar.
+   - **Cómo se firma**: dejando que pregunte la huella.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **demostrar que se sabe algo y contarlo son dos cosas distintas**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-comprueba Hacer de Bruno
+   Escribe la comprobación: ¿es $g^s \equiv t\,y^c$ con restos de $p$? (Se puede usar `powermod`.)
+
+   ~~~~ Julia live ejercicio
+   function me_convence(g, p, y, t, c, s)
+       return false   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   me_convence(4, 23, 8, 18, 3, 2) == true
+   me_convence(4, 23, 8, 18, 3, 3) == false
+   me_convence(4, 23, 8, 1, 0, 0) == true
+   me_convence(4, 23, 8, 8, 1, 3) == true
+   ~~~~
+
+   ~~~~ Julia solucion
+   function me_convence(g, p, y, t, c, s)
+       return powermod(g, s, p) == mod(t * powermod(y, c, p), p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-saca Dos respuestas
+   Con el mismo $t$, alguien ha respondido `s1` a la pregunta `c1` y `s2` a la pregunta `c2`. Devuelve su secreto, con restos de `q`.
+
+   ~~~~ Julia live ejercicio
+   function secreto(c1, s1, c2, s2, q)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   secreto(1, 9, 2, 5, 11) == 7
+   secreto(2, 5, 1, 9, 11) == 7
+   secreto(0, 3, 5, 3, 11) == 0
+   secreto(4, mod(2 + 4 * 6, 11), 9, mod(2 + 9 * 6, 11), 11) == 6
+   ~~~~
+
+   ~~~~ Julia solucion
+   function secreto(c1, s1, c2, s2, q)
+       return mod((s1 - s2) * invmod(mod(c1 - c2, q), q), q)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-imita Fabricar una conversación
+   Dadas la pregunta `c` y la respuesta `s` que se quieren, calcula el `t` que hace que todo cuadre. No se conoce el secreto.
+
+   ~~~~ Julia live ejercicio
+   function primer_mensaje(g, p, y, c, s)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   primer_mensaje(4, 23, 8, 3, 2) == 18
+   primer_mensaje(4, 23, 8, 0, 0) == 1
+   primer_mensaje(4, 23, 8, 1, 7) == 1
+   all(powermod(4, s, 23) == mod(primer_mensaje(4, 23, 8, 5, s) * powermod(8, 5, 23), 23) for s in 0:10)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function primer_mensaje(g, p, y, c, s)
+       return mod(powermod(g, s, p) * powermod(invmod(y, p), c, p), p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-colores Tres colores
+   Ana sabe pintar un mapa con tres colores sin que dos países vecinos coincidan. En cada ronda baraja los nombres de los colores, tapa todos los países y Bruno pide destapar **dos vecinos**. ¿Por qué no aprende nada? Si Ana miente y hay $m$ fronteras, ¿con qué probabilidad la pillan en una ronda? ¿Cuántas hacen falta?
+
+!!!ejercicio:#ej-tramposo Un Bruno tramposo
+   El [[#imita]] pide que Bruno sortee la pregunta. ¿Y si la elige mirando $t$, por ejemplo $c = \text{huella}(t)$? ¿Deja de valer la imitación? ¿Qué se lleva Bruno a casa? (Es algo que has visto en este capítulo.)
+
+!!!ejercicio:#ej-contrasena Una contraseña que no viaja
+   Diseña una manera de entrar en una página con contraseña en la que la página no la vea nunca, ni la primera vez. ¿Qué guarda la página? ¿Qué puede hacer quien robe lo que guarda?
+
+## Referencias
+
+<div class="referencias" data-lecturas="quisquater1990,schnorr1991,katz2020"></div>

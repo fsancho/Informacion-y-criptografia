@@ -1,0 +1,230 @@
+{
+ "titulo": "Información y criptografía",
+ "autor": "Fernando Sancho Caparrini",
+ "descripcion": "Adivinar primero, demostrar después",
+ "licencia": {
+  "textos": "CC BY-NC-SA 4.0",
+  "codigo": "MIT",
+  "detalles": "LICENCIA.md"
+ },
+ "edicion": "2026",
+ "web": "https://fsancho.github.io/Informacion-y-criptografia/",
+ "generado": "2026-12-26",
+ "idioma": "es",
+ "portal": {
+  "area": [
+   "Matemáticas",
+   "Informática"
+  ],
+  "palabras": [
+   "teoría de la información",
+   "criptografía",
+   "entropía",
+   "códigos correctores",
+   "RSA",
+   "compresión"
+  ],
+  "portada": "img/portada.jpg"
+ },
+ "cifras": {
+  "capitulos": 20,
+  "conceptos": 98,
+  "bloques_ejecutables": 145,
+  "practicas": 16,
+  "imagenes": 2
+ },
+ "bloques": [
+  {
+   "id": "introduccion",
+   "titulo": "Introducción"
+  },
+  {
+   "id": "parte_i_lo_q",
+   "titulo": "Parte I · Lo que dice un mensaje"
+  },
+  {
+   "id": "parte_ii_con",
+   "titulo": "Parte II · Contra el ruido"
+  },
+  {
+   "id": "parte_iii_es",
+   "titulo": "Parte III · Esconder"
+  },
+  {
+   "id": "parte_iv_sec",
+   "titulo": "Parte IV · Secretos a la vista de todos"
+  },
+  {
+   "id": "apendices",
+   "titulo": "Apéndices"
+  }
+ ],
+ "unidades": [
+  {
+   "id": "introduccion",
+   "titulo": "Introducción",
+   "bloque": "introduccion",
+   "numero": "",
+   "pagina": "Temas/Introduccion/index.html",
+   "descripcion": "Adivinar un número, con alguien que a veces miente: el libro entero en pequeño, qué te vas a encontrar, por qué está cada cosa y cómo leerlo"
+  },
+  {
+   "id": "veinte_preguntas",
+   "titulo": "Veinte preguntas",
+   "bloque": "parte_i_lo_q",
+   "numero": "1",
+   "pagina": "Temas/Veinte_Preguntas/index.html",
+   "descripcion": "Adivinar en qué piensa alguien con preguntas de sí o no: qué es un bit, qué es la entropía y por qué nadie puede hacerlo con menos"
+  },
+  {
+   "id": "escribir_con_menos",
+   "titulo": "Escribir con menos",
+   "bloque": "parte_i_lo_q",
+   "numero": "2",
+   "pagina": "Temas/Escribir_con_Menos/index.html",
+   "descripcion": "Morse dio a la E un solo punto: códigos que se leen sin espacios, la desigualdad de Kraft y el mejor de todos, el de Huffman"
+  },
+  {
+   "id": "la_letra_que_sigue",
+   "titulo": "La letra que sigue",
+   "bloque": "parte_i_lo_q",
+   "numero": "3",
+   "pagina": "Temas/La_Letra_que_Sigue/index.html",
+   "descripcion": "Un texto al que le faltan letras y se entiende igual: cuánto sobra en un idioma, entropía condicionada y el juego de Shannon"
+  },
+  {
+   "id": "lo_que_no_se_puede_encoger",
+   "titulo": "Lo que no se puede encoger",
+   "bloque": "parte_i_lo_q",
+   "numero": "4",
+   "pagina": "Temas/Lo_que_no_se_Puede_Encoger/index.html",
+   "descripcion": "¿Se puede comprimir lo ya comprimido? Mensajes típicos, el teorema de codificación de la fuente y por qué ningún compresor puede con todo"
+  },
+  {
+   "id": "la_letra_del_dni",
+   "titulo": "La letra del DNI",
+   "bloque": "parte_ii_con",
+   "numero": "5",
+   "pagina": "Temas/La_Letra_del_DNI/index.html",
+   "descripcion": "Te equivocas en una cifra y el formulario lo sabe: dígitos de control, restos y por qué conviene dividir entre un primo"
+  },
+  {
+   "id": "encontrar_el_bit_estropeado",
+   "titulo": "Encontrar el bit estropeado",
+   "bloque": "parte_ii_con",
+   "numero": "6",
+   "pagina": "Temas/Encontrar_el_Bit_Estropeado/index.html",
+   "descripcion": "No solo saber que hay un error, sino dónde está: distancia de Hamming, códigos lineales y siete bits que guardan cuatro"
+  },
+  {
+   "id": "cuanto_cabe_en_un_cable",
+   "titulo": "Cuánto cabe en un cable",
+   "bloque": "parte_ii_con",
+   "numero": "7",
+   "pagina": "Temas/Cuanto_Cabe_en_un_Cable/index.html",
+   "descripcion": "Hablar sin errores por un cable que se equivoca: información mutua, capacidad y el teorema más sorprendente de Shannon"
+  },
+  {
+   "id": "una_mancha_en_el_codigo",
+   "titulo": "Una mancha en el código",
+   "bloque": "parte_ii_con",
+   "numero": "8",
+   "pagina": "Temas/Una_Mancha_en_el_Codigo/index.html",
+   "descripcion": "Un código QR con una esquina rota se lee igual: polinomios, cuentas en un mundo finito y los códigos de Reed y Solomon"
+  },
+  {
+   "id": "la_clave_que_se_repite",
+   "titulo": "La clave que se repite",
+   "bloque": "parte_iii_es",
+   "numero": "9",
+   "pagina": "Temas/La_Clave_que_se_Repite/index.html",
+   "descripcion": "Un cifrado que pasó tres siglos por indescifrable, y la cuenta de una tarde que lo abre: Vigenère y el índice de coincidencia"
+  },
+  {
+   "id": "un_secreto_perfecto",
+   "titulo": "Un secreto perfecto",
+   "bloque": "parte_iii_es",
+   "numero": "10",
+   "pagina": "Temas/Un_Secreto_Perfecto/index.html",
+   "descripcion": "El único cifrado que no se puede romper, por qué no se puede y por qué casi nadie lo usa: el cuaderno de un solo uso"
+  },
+  {
+   "id": "una_maquina_de_fabricar_claves",
+   "titulo": "Una máquina de fabricar claves",
+   "bloque": "parte_iii_es",
+   "numero": "11",
+   "pagina": "Temas/Una_Maquina_de_Fabricar_Claves/index.html",
+   "descripcion": "Estirar una clave corta hasta que parezca azar: registros de desplazamiento, cómo se delatan y qué hace falta para que no lo hagan"
+  },
+  {
+   "id": "que_hagan_falta_tres",
+   "titulo": "Que hagan falta tres",
+   "bloque": "parte_iii_es",
+   "numero": "12",
+   "pagina": "Temas/Que_Hagan_Falta_Tres/index.html",
+   "descripcion": "Repartir la combinación de una caja entre cinco personas, de modo que tres la abran y dos no sepan nada: compartir secretos"
+  },
+  {
+   "id": "ponerse_de_acuerdo_a_gritos",
+   "titulo": "Ponerse de acuerdo a gritos",
+   "bloque": "parte_iv_sec",
+   "numero": "13",
+   "pagina": "Temas/Ponerse_de_Acuerdo_a_Gritos/index.html",
+   "descripcion": "Dos personas eligen una clave secreta delante de quien las escucha: Diffie y Hellman, y el logaritmo que nadie sabe calcular"
+  },
+  {
+   "id": "un_candado_abierto",
+   "titulo": "Un candado abierto",
+   "bloque": "parte_iv_sec",
+   "numero": "14",
+   "pagina": "Temas/Un_Candado_Abierto/index.html",
+   "descripcion": "Publicar cómo se cierra sin decir cómo se abre: el teorema de Euler, RSA y lo que cuesta deshacer un producto"
+  },
+  {
+   "id": "la_huella_de_un_fichero",
+   "titulo": "La huella de un fichero",
+   "bloque": "parte_iv_sec",
+   "numero": "15",
+   "pagina": "Temas/La_Huella_de_un_Fichero/index.html",
+   "descripcion": "Reconocer un fichero entero por sesenta y cuatro letras: funciones resumen, colisiones, árboles y cadenas de bloques"
+  },
+  {
+   "id": "demostrar_que_se_sabe",
+   "titulo": "Demostrar que se sabe",
+   "bloque": "parte_iv_sec",
+   "numero": "16",
+   "pagina": "Temas/Demostrar_que_se_Sabe/index.html",
+   "descripcion": "Convencer a alguien de que conoces un secreto sin contarle nada: conocimiento cero y firmas"
+  },
+  {
+   "id": "matematicas_que_se_usan",
+   "titulo": "Matemáticas que se usan",
+   "bloque": "apendices",
+   "numero": "A",
+   "pagina": "Temas/Matematicas_que_se_Usan/index.html",
+   "descripcion": "Logaritmos, probabilidad y restos: lo justo, con un ejemplo de cada cosa"
+  },
+  {
+   "id": "bits_en_julia",
+   "titulo": "Bits en Julia",
+   "bloque": "apendices",
+   "numero": "B",
+   "pagina": "Temas/Bits_en_Julia/index.html",
+   "descripcion": "Letras, bytes y bits, sumas sin llevar, potencias enormes y huellas: lo que usan los programas del libro"
+  },
+  {
+   "id": "mas_alla_de_los_secretos",
+   "titulo": "Más allá de los secretos",
+   "bloque": "apendices",
+   "numero": "C",
+   "pagina": "Temas/Mas_Alla_de_los_Secretos/index.html",
+   "descripcion": "Curvas elípticas, ordenadores cuánticos, la información de un solo mensaje y lo que se esconde fuera de las matemáticas"
+  }
+ ],
+ "recursos": {
+  "mapa_conceptos": "Mapa/conceptos.json",
+  "cursos": "Cursos/cursos.json",
+  "librerias": "Julia/Librerias/",
+  "empieza": "Julia/empieza.html"
+ }
+}

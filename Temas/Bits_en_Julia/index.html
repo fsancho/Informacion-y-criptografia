@@ -1,0 +1,100 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Bits en Julia
+
+Con media docena de ideas se puede leer y cambiar todo el código del libro. Para instalar Julia y abrir los bloques en tu ordenador, está [Empieza aquí](../../Julia/empieza.html).
+
+## Letras y números
+
+Las $27$ letras van del $0$ al $26$. `limpiar` quita acentos, espacios y signos.
+
+!!!code: Pruébalo: ida y vuelta
+   ~~~~ Julia live
+   include("Letras.jl")
+   println(limpiar("¡Mañana, a las ocho!"))
+   println(numeros("SOL"))
+   println(texto(numeros("SOL") .+ 3))      # tres letras más allá
+   println(quijote(40; desde = 1000))
+   ~~~~
+
+El **punto** de `.+` suma el $3$ a cada elemento de la lista. Vale para todo: `mod.(xs, 27)`, `xs .== ys`. Y `texto` da la vuelta sola al pasar de la Z.
+
+## Bits
+
+Un entero ya está hecho de bits. `>>` los corre hacia la derecha, `& 1` se queda con el último y `⊻` (se escribe `\xor` y tabulador) suma sin llevar.
+
+!!!code: Pruébalo: mirar dentro de un número
+   ~~~~ Julia live
+   println(digits(13; base = 2))             # del revés: 1 + 4 + 8
+   println(string(13; base = 2, pad = 8))
+   println([13 >> k & 1 for k in 3:-1:0])
+   println("13 ⊻ 6 = ", 13 ⊻ 6, "   y otra vez: ", 13 ⊻ 6 ⊻ 6)
+   println("se diferencian en ", count_ones(13 ⊻ 6), " bits")
+   ~~~~
+
+La última línea es la distancia de Hamming entre dos palabras, en una sola instrucción del procesador.
+
+## Bytes
+
+Un fichero es una lista de bytes, números del $0$ al $255$. Una letra con acento ocupa dos.
+
+!!!code: Pruébalo: lo que hay en un fichero
+   ~~~~ Julia live
+   println(Int.(codeunits("año")))
+   println(length("año"), " letras, ", sizeof("año"), " bytes")
+   println(String(UInt8[72, 111, 108, 97]))
+   ~~~~
+
+Por eso no se recorre un texto en español con `t[i]`: la posición $i$ puede caer en mitad de una letra. Se usa `collect(t)`.
+
+## Números enormes
+
+`Int` llega hasta unos $9 \cdot 10^{18}$. Al pasarse **no avisa**: da la vuelta.
+
+!!!code: Pruébalo: pasarse
+   ~~~~ Julia live
+   println(2^63 - 1, "   y uno más: ", 2^63)
+   println(big(2)^100)
+   println(3^50 % 1000, " está mal; ", powermod(3, 50, 1000), " está bien")
+   ~~~~
+
+`big(2)` es un entero sin límite, y todo lo que se calcula con él también. Basta con que **uno** de los números sea `big`, si entra desde la primera cuenta: en `3^50 * big(1)` ya es tarde. Pero ojo con `3^50 % 1000`: primero calcula la potencia, y se pasa. `powermod` toma el resto en cada paso.
+
+!!!code: Pruébalo: dividir con restos
+   ~~~~ Julia live
+   println("7 / 3 con restos de 11: ", mod(7 * invmod(3, 11), 11))
+   println("-1 % 27 = ", -1 % 27, "   mod(-1, 27) = ", mod(-1, 27))
+   println("gcd(84, 36) = ", gcd(84, 36))
+   ~~~~
+
+Con números negativos, `%` y `mod` no dan lo mismo. Al descifrar se resta, así que en este libro se usa `mod`.
+
+## Azar que se repite y azar que no
+
+!!!code: Pruébalo: la semilla
+   ~~~~ Julia live
+   using Random
+   azar = MersenneTwister(1)
+   println(rand(azar, 0:26, 8))
+   println(rand(MersenneTwister(1), 0:26, 8), "   (lo mismo)")
+   ~~~~
+
+Para un experimento, una semilla es una virtud: mañana sale lo mismo. Para una clave es un desastre, porque quien adivine la semilla lo tiene todo. El azar que recoge el sistema operativo se pide con `RandomDevice()`. Es el que habría que usar para algo serio, y aquí no lo usamos **a propósito**, para que tus resultados coincidan con los del libro.
+
+## Huellas
+
+!!!code: Pruébalo: SHA-256
+   ~~~~ Julia live
+   using SHA
+   println(bytes2hex(sha256("hola")))
+   println(bytes2hex(sha256("Hola")))
+   ~~~~
+
+`sha256` recibe un texto o una lista de bytes, y devuelve $32$ bytes. Para la de un fichero, `open(sha256, "fichero")`.
+
+## Cinco costumbres
+
+- **Prueba con números pequeños.** Con $p = 23$ puedes hacer la cuenta a mano y ver si el programa dice lo mismo.
+- **Comprueba la vuelta.** Cifra, descifra y compara. Si no vuelve, el fallo está en una de las dos.
+- **Cuenta pasos, no segundos.** Los pasos no dependen de tu ordenador.
+- **Vigila las cifras.** Si multiplicas dos números de más de nueve cifras, usa `big` o `widemul`.
+- **No guardes nada serio con esto.** Estos programas dejan ver el secreto de muchas maneras, y están hechos para eso.

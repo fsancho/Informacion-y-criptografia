@@ -1,0 +1,321 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# La huella de un fichero
+
+Descargas un programa de cuatro mil millones de bytes. Al lado del enlace hay un número de $64$ cifras. Lo comparas con el que calcula tu ordenador y, si coincide, das por bueno el programa **entero**. Es muy raro. Hay infinitos ficheros y un número limitado de huellas, así que tiene que haber ficheros distintos con la misma. ¿Por qué nos fiamos? Porque nadie ha visto nunca dos.
+
+## El problema
+
+!!!note: Dos contratos
+   Ana manda a Bruno un contrato y, por otro camino, su huella: unas pocas cifras calculadas a partir del texto. Eva quiere cambiar el contrato sin que se note. **¿Cuántas cifras tiene que tener la huella para que no pueda?**
+
+Ya conocemos algo parecido: la [letra del DNI](../La_Letra_del_DNI/index.html). Aquella descubre despistes. Pero Eva no se equivoca: cambia lo que le interesa y luego **retoca** otra cosa hasta que cuadre.
+
+## La idea
+
+:::pieza huella
+
+Pulsa un trozo del fichero. Cambia su huella, la que resume a ese y al vecino, y así hasta arriba. Lo de arriba resume todo. Prueba después el otro botón.
+
+!!!observacion: La idea
+   Un buen resumen es el que no se puede **dirigir**: cualquier cambio, por pequeño que sea, da un resultado que no tiene nada que ver, y para acertar uno no hay más que probar.
+
+## Experimentar
+
+!!!code: Pruébalo: cambiar una letra
+   Usamos SHA-256, la que usa casi todo el mundo. Da $256$ bits.
+
+   ~~~~ Julia live
+   include("Huella.jl")
+   using Printf
+   for t in ("Ana debe 100 euros a Bruno", "Ana debe 900 euros a Bruno")
+       println(huella(t))
+   end
+   en_bits(t) = [h >> k & 1 for h in sha256(t) for k in 0:7]
+   println("bits distintos: ",
+           count(en_bits("Ana debe 100 euros a Bruno") .!=
+                 en_bits("Ana debe 900 euros a Bruno")), " de 256")
+   ~~~~
+
+Cambia más o menos la mitad de los bits, como si se hubieran sorteado. Recortemos la huella a unos pocos bits y ataquémosla de dos maneras.
+
+!!!code: Pruébalo: encontrar otro, o encontrar dos
+   ~~~~ Julia live
+   azar = MersenneTwister(1)
+   media(f, n) = sum(f() for _ in 1:n) / n
+   println("bits   otro como este   dos cualesquiera")
+   for bits in 6:2:14
+       otro = media(() -> buscar_igual("contrato", bits; azar)[2], 60)
+       dos = media(() -> buscar_choque(bits; azar)[3], 60)
+       @printf("%3d %14.0f %16.0f\n", bits, otro, dos)
+   end
+   ~~~~
+
+Encontrar otro fichero con la huella de **uno dado** cuesta como $2^{\text{bits}}$. Encontrar dos cualesquiera que coincidan entre sí, muchísimo menos. ¿Cuánto? ¿Y le sirve de algo a Eva?
+
+## La teoría
+
+### Tres cosas que se le piden
+
+!!!def:#huella Función resumen
+   Una **función resumen** convierte un texto de cualquier longitud en $b$ bits, su **huella**. Se le pide que no haya forma rápida de:
+   - dada una huella, encontrar un texto que la tenga;
+   - dado un texto, encontrar **otro** con la misma huella;
+   - encontrar **dos** textos distintos con la misma huella: un **choque**.
+
+La tercera es la más exigente: quien sepa hacer la segunda sabe hacer la tercera.
+
+### La trampa de los cumpleaños
+
+!!!teorema:#cumple Cuándo aparece un choque
+   Se sortean $k$ huellas entre $N$ posibles. La probabilidad de que sean todas distintas es
+   $$\prod_{i=0}^{k-1}\left(1 - \frac{i}{N}\right) \le e^{-k(k-1)/(2N)}.$$
+   Con $k \approx 1.18\,\sqrt N$, hay un choque al menos la mitad de las veces.
+
+!!!demo: Demostración
+   La primera cae donde quiera. La que hace el número $i + 1$ tiene que evitar $i$ sitios: probabilidad $1 - \frac iN$. Se multiplican. Como $1 - x \le e^{-x}$, el producto no pasa de $e^{-(0 + 1 + \dots + (k-1))/N}$, y esa suma es $\frac{k(k-1)}{2}$. Igualando a $\frac12$, $k^2 \approx 2 N \ln 2$, y $\sqrt{2 \ln 2} = 1.18$. (Es casi justo la mitad: con $x$ pequeño, $1 - x$ y $e^{-x}$ apenas se distinguen.)
+
+Una huella de $b$ bits se ataca con $2^{b/2}$ pruebas, no $2^b$. Y a Eva **sí** le sirve, si es quien redacta el contrato. Prepara muchas versiones del bueno, cambiando un espacio aquí y una coma allá, y otras tantas del malo. Busca una pareja que coincida. Ana firma el bueno, y vale también para el malo.
+
+### Una huella que se puede demostrar
+
+¿Hay alguna que se sepa que es buena? Con una condición, sí. Tomamos un primo seguro $p = 2q + 1$ y dos números, $g$ y $h$, de orden $q$. A una pareja $(x, y)$ de números menores que $q$ se le asigna
+$$F(x, y) = g^x h^y \bmod p.$$
+
+!!!teorema:#demostrable Un choque da un logaritmo
+   Quien encuentre dos parejas distintas con el mismo $F$ sabe calcular el exponente $z$ con $h = g^z$. (Lo hay: los números con $x^q \equiv 1$ son [$q$ como mucho](../Una_Mancha_en_el_Codigo/index.html), y las potencias de $g$ ya son $q$.)
+
+!!!demo: Demostración
+   Si $g^x h^y \equiv g^{x'} h^{y'}$, con $h = g^z$ queda $g^{x + zy} \equiv g^{x' + z y'}$. Como $g$ tiene orden $q$,
+   $$z\,(y - y') \equiv x' - x \pmod q.$$
+   Si $y = y'$, también $x = x'$, y las parejas no eran distintas. Así que $y - y'$ no es cero y, como $q$ es primo, se puede dividir entre él: sale $z$.
+
+Si el [logaritmo discreto](../Ponerse_de_Acuerdo_a_Gritos/index.html) es difícil, los choques también. Es demasiado lenta para usarla a diario, pero enseña qué quiere decir *demostrar* aquí: **romper esto sería romper aquello**.
+
+### De un trocito a un texto entero
+
+$F$ junta dos números en uno. Con algo que junta dos en uno se resume lo que sea: de dos en dos, en forma de árbol. (Un detalle: $F$ da números de hasta $p - 1$, y los pide menores que $q$. Basta cambiar cada valor $v$ por el menor de $v$ y $p - v$, menos $1$. No se juntan dos, porque de $v$ y $p - v$ solo uno es potencia de $g$.)
+
+!!!teorema:#merkle El árbol no estropea nada
+   Dos listas distintas, con el mismo número de trozos, que den la misma huella arriba del árbol contienen en algún sitio un **choque** de la función que junta dos.
+
+!!!demo: Demostración
+   Bajamos desde arriba. Las dos raíces son iguales. Si las dos parejas de las que salen son distintas, ya tenemos un choque. Si son iguales, bajamos a cada una y repetimos. Si nunca apareciera un choque, llegaríamos abajo con todo igual, y las listas serían la misma.
+
+El árbol tiene una ventaja más. Para demostrar que un trozo está en un fichero de un millón, basta enseñar ese trozo y las $20$ huellas vecinas del camino hasta arriba [@merkle1988].
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la raíz de N
+   ~~~~ Julia live
+   for bits in (12, 16, 20, 24)
+       n = bits > 16 ? 60 : 200
+       dos = sort([buscar_choque(bits; azar)[3] for _ in 1:n])[n÷2]
+       @printf("%2d bits: la mitad de las veces, antes de %5d; previsto %5.0f\n",
+               bits, dos, 1.18 * 2.0^(bits / 2))
+   end
+   ~~~~
+
+!!!code: Pruébalo: un trozo entre muchos
+   ~~~~ Julia live
+   trozos = ["trozo número $i" for i in 1:1000]
+   arbol = arbol_huellas(trozos)
+   raiz = arbol[end][1]
+   camino = camino_hasta(arbol, 357)
+   println("huellas que se mandan: ", length(camino))
+   println("el trozo 357: ",
+           comprobar_camino("trozo número 357", 357, camino, raiz))
+   println("uno falso:    ",
+           comprobar_camino("trozo número 358", 357, camino, raiz))
+   ~~~~
+
+!!!code: Pruébalo: de un choque, el logaritmo
+   Con un primo pequeño, buscamos un choque de $F$ y sacamos de él el exponente que nadie nos ha dicho.
+
+   ~~~~ Julia live
+   p, q, g, h = 2039, 1019, 4, 1000^2 % 2039
+   F(x, y) = potencia(g, x, p) * potencia(h, y, p) % p
+   function choque(F, q)
+       vistos = Dict{Int,Tuple{Int,Int}}()
+       while true
+           a = (rand(azar, 0:q-1), rand(azar, 0:q-1))
+           b = get!(vistos, F(a...), a)
+           a != b && return a, b
+       end
+   end
+   (x, y), (x2, y2) = choque(F, q)
+   z = mod((x2 - x) * invmod(mod(y - y2, q), q), q)
+   println("F($x, $y) = F($x2, $y2), luego z = $z")
+   println("¿es h = g^z? ", potencia(g, z, p) == h)
+   ~~~~
+
+### Romper una hipótesis: que no se pueda dirigir
+
+La letra del DNI, o una suma de las letras, cada una por su posición, también resumen. Pero se sabe **qué hace** cada cambio.
+
+!!!code: Pruébalo: un resumen que obedece
+   ~~~~ Julia live
+   include("Letras.jl")
+   suma(t) = sum(i * m for (i, m) in enumerate(numeros(t))) % 1_000_003
+   bueno = "DEBOCIENEUROSABRUNO"
+   function cuadrar(t, meta)
+       for i in 0:26, j in 0:26, k in 0:26, l in 0:26
+           u = t * texto([i, j, k, l])
+           suma(u) == meta && return u
+       end
+   end
+   println(suma(bueno), "  ", bueno)
+   malo = cuadrar("DEBOMILEUROSABRUNO", suma(bueno))
+   println(suma(malo), "  ", malo)
+   ~~~~
+
+Y daría igual que el resumen tuviera mil cifras. Lo que protege no es solo la longitud: es que **no haya más camino que probar**. Con SHA-1, que da $160$ bits y se usó muchos años, se acabó encontrando un camino. En 2017 se publicaron dos documentos distintos con la misma huella [@stevens2017].
+
+### Romper otra: que haya mucho donde elegir
+
+Una huella no esconde nada si lo resumido se puede **adivinar**. Hay quien guarda la huella del DNI de sus clientes para no guardar el DNI. Pero solo hay cien millones de números: se calculan todas las huellas y se busca.
+
+!!!code: Pruébalo: adivinar un número de cuatro cifras
+   ~~~~ Julia live
+   guardado = huella("7291")
+   hallado = findfirst(k -> huella(lpad(k, 4, '0')) == guardado, 0:9999)
+   println("era el ", lpad(hallado - 1, 4, '0'))
+   ~~~~
+
+Por eso las contraseñas se guardan junto a un texto sorteado distinto para cada una, y con una huella **lenta** a propósito.
+
+## Resultados
+
+| Con $b$ bits | Pruebas |
+|---|---|
+| encontrar otro texto con la misma huella que uno dado | $2^b$ |
+| encontrar dos que choquen | $1.18 \cdot 2^{b/2}$ |
+
+| Bits | Un choque, a mil millones de pruebas por segundo |
+|---|---|
+| $64$ | unos segundos |
+| $128$ | unos setecientos años |
+| $256$ | mucho más que la edad del universo |
+
+## De vuelta a los contratos
+
+Si el contrato lo ha escrito Ana sola, Eva necesita otro que choque con **ese**, y con $128$ bits ya son $2^{128}$ pruebas. Pero si ha podido meter mano en la redacción, le basta un choque cualquiera. Para que también le cueste $2^{128}$ hacen falta **$256$ bits**, que son las $64$ cifras (en base $16$) que se ven junto a los programas. La mitad se la llevan los cumpleaños. Aun así, hay ficheros distintos con la misma huella. Pero nadie sabe dar dos.
+
+Queda un hueco: ¿quién le garantiza a Bruno que la huella es la de Ana? Si llega por el mismo camino que el contrato, Eva cambia las dos cosas. Hace falta **firmarla**: es lo que falta en el [capítulo siguiente](../Demostrar_que_se_Sabe/index.html).
+
+## Más allá de un fichero
+
+### Una cadena de huellas
+
+Si cada página de un libro de cuentas empieza con la huella de la anterior, cambiar una página vieja obliga a cambiar todas las siguientes. Si además se exige que cada huella empiece por muchos ceros, hacer una página cuesta millones de pruebas, y comprobarla, una. Con esas dos ideas se propuso en 2008 un dinero sin banco [@nakamoto2008]. Reescribir el pasado cuesta tanto como todo el trabajo hecho desde entonces.
+
+### Guardar una sola vez
+
+Los programas que guardan versiones de un proyecto llaman a cada fichero por su huella. Si dos ficheros se llaman igual, se da por hecho que son el mismo, y se guarda uno. Este libro está guardado así.
+
+### Encontrar deprisa
+
+Las tablas en las que un programa busca una palabra en un instante usan también un resumen. Pero ahí basta con que reparta bien y sea rápido: casi nunca hay nadie intentando hacerlo fallar. (Cuando lo hay, se le añade un número secreto.)
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que dos textos que chocan aparecen muchísimo antes que uno que choque con el nuestro.
+
+!!!note: Lo que dio la teoría
+   - **La cuenta de los cumpleaños**: la seguridad es la mitad de los bits.
+   - **Una huella tan difícil de romper como un logaritmo**, demostrado.
+   - **Un árbol** que resume mucho y deja comprobar un trozo con muy poco.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **una huella no es única, pero basta con que nadie sepa encontrar otra igual**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-cumple Todas distintas
+   Calcula la probabilidad de que `k` huellas sorteadas entre `N` sean todas distintas.
+
+   ~~~~ Julia live ejercicio
+   function distintas(k, N)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   distintas(1, 10) == 1
+   distintas(2, 10) ≈ 0.9
+   distintas(23, 365) ≈ 0.4927027656760144
+   distintas(11, 10) == 0
+   distintas(3, 4) ≈ 0.375
+   ~~~~
+
+   ~~~~ Julia solucion
+   function distintas(k, N)
+       return prod(1 - i / N for i in 0:k-1)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-raiz La raíz del árbol
+   Dada una lista con $1, 2, 4, 8\dots$ números y una función `f` que junta dos en uno, calcula lo de arriba del árbol.
+
+   ~~~~ Julia live ejercicio
+   function raiz_del_arbol(f, hojas)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   raiz_del_arbol(+, [1, 2, 3, 4]) == 10
+   raiz_del_arbol(-, [9, 2, 5, 1]) == 3
+   raiz_del_arbol(-, [7]) == 7
+   raiz_del_arbol((a, b) -> 10a + b, [1, 2, 3, 4]) == 154
+   raiz_del_arbol((a, b) -> 2a + b, [1, 0, 0, 0, 0, 0, 0, 1]) == 9
+   ~~~~
+
+   ~~~~ Julia solucion
+   function raiz_del_arbol(f, hojas)
+       while length(hojas) > 1
+           hojas = [f(hojas[i], hojas[i+1]) for i in 1:2:length(hojas)]
+       end
+       return hojas[1]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-trabajo Una huella que empiece por ceros
+   Busca el menor número `k`, desde $0$, tal que `h(k)` sea múltiplo de `m`. (Con la huella de verdad en el papel de `h`, eso es «trabajar» para hacer una página.)
+
+   ~~~~ Julia live ejercicio
+   function trabajar(h, m)
+       return -1   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   trabajar(k -> 7k + 3, 10) == 1
+   trabajar(k -> k^2 + 1, 17) == 4
+   trabajar(k -> 12, 6) == 0
+   trabajar(k -> 5k + 1, 128) == 51
+   ~~~~
+
+   ~~~~ Julia solucion
+   function trabajar(h, m)
+       k = 0
+       while h(k) % m != 0
+           k += 1
+       end
+       return k
+   end
+   ~~~~
+
+!!!ejercicio:#ej-moneda Cara o cruz por teléfono
+   Ana y Bruno quieren echar a suertes, por teléfono, quién paga la cena. Diseña cómo hacerlo con una huella, de modo que nadie pueda hacer trampa. ¿Por qué Ana no puede mandar solo la huella de «CARA»?
+
+!!!ejercicio:#ej-tres Tres iguales
+   ¿Cuántas huellas hay que sortear para esperar que **tres** sean iguales? Repite la cuenta de las parejas con tríos.
+
+!!!ejercicio:#ej-longitudes Distinto número de trozos
+   El [[#merkle]] pide que las dos listas tengan los mismos trozos. Encuentra dos listas de distinta longitud con la misma raíz si las hojas son directamente los números de la lista. ¿Para qué crees que `Huella.jl` pone un `"0"` delante de los trozos y un `"1"` delante de las parejas? ¿Lo arregla del todo? Prueba con `["a","b","c"]` y `["a","b","c","c"]`. ¿Qué más habría que meter en la huella?
+
+## Referencias
+
+<div class="referencias" data-lecturas="merkle1988,katz2020"></div>

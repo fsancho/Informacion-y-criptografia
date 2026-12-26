@@ -1,0 +1,331 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Veinte preguntas
+
+Alguien piensa en una cosa y tú haces preguntas que solo se contestan con un sí o un no. Hay quien acierta en siete y quien se queda sin saberlo después de treinta. Lo que decide no es la suerte, sino qué se pregunta. En este capítulo buscamos la mejor manera de preguntar, y la cuenta que sale acaba siendo la **medida de la información**.
+
+## El problema
+
+!!!note: Ocho animales
+   Ana ha pensado en uno de ocho animales. Sabes que no los elige todos por igual: la mitad de las veces es el gato, una de cada cuatro es el perro, y los cuatro últimos casi nunca salen. **¿Cuántas preguntas de sí o no necesitas, de media? ¿Hay un mínimo que nadie pueda rebajar?**
+
+Con ocho animales, tres preguntas bastan siempre: se parten en dos mitades, luego en dos, luego en dos. Parece difícil hacerlo mejor.
+
+## La idea
+
+:::pieza preguntas
+
+Juega unas cuantas partidas. Primero pregunta siempre por cuatro animales, luego por dos y luego por uno. Después empieza preguntando solo por el gato. ¿Qué media sale? Mira también cuántos bits te da cada respuesta.
+
+!!!observacion: La idea
+   Una pregunta vale más cuanto menos se sabe lo que van a contestar. Lo mejor es preguntar algo que tenga **la misma probabilidad de ser que sí que de ser que no**, aunque deje un animal a un lado y siete al otro.
+
+## Experimentar
+
+!!!code: Pruébalo: dos maneras de preguntar
+   La primera parte siempre el grupo en dos mitades con el mismo número de animales. La segunda, en dos trozos que pesen lo mismo.
+
+   ~~~~ Julia live
+   include("Entropia.jl")
+   using Printf, Random, Statistics
+
+   animales = ["gato", "perro", "loro", "burro",
+               "tigre", "foca", "grillo", "pulpo"]
+   ps = [1/2, 1/4, 1/8, 1/16, 1/64, 1/64, 1/64, 1/64]
+
+   listas_ps = por_mitades(ps)
+   for (a, p, n) in zip(animales, ps, listas_ps)
+       @printf("%-7s sale el %4.1f %% de las veces: %d preguntas\n",
+               a, 100p, n)
+   end
+   @printf("\nen dos mitades: 3 de media\n")
+   @printf("por peso:       %.2f de media\n", de_media(ps, listas_ps))
+   ~~~~
+
+Con el gato basta una pregunta; con la foca hacen falta **seis**. Aun así, la media baja a $2$. Se gana porque los casos largos casi nunca ocurren.
+
+!!!code: Pruébalo: las letras de un libro
+   Ahora hay que adivinar una letra elegida al azar en el Quijote. Son $27$.
+
+   ~~~~ Julia live
+   f = frecuencias(collect(quijote()))
+   letras = sort(collect(keys(f)); by = c -> -f[c])
+   qs = [f[c] for c in letras]
+   listas = por_mitades(qs)
+   for i in (1, 2, 3, 10, 20, length(letras))
+       @printf("%s  %5.2f %%  %2d preguntas\n", letras[i], 100qs[i],
+               listas[i])
+   end
+   @printf("\nde media, %.3f preguntas\n", de_media(qs, listas))
+   @printf("si fueran iguales, al menos log2(27) = %.3f\n", log2(27))
+   ~~~~
+
+Se puede jugar mejor de lo que parecía, y no se ve cuánto mejor. ¿Bajaría la media con una forma más astuta de preguntar? Probar todas es imposible. Hace falta un argumento que sirva para cualquiera.
+
+## La teoría
+
+### Cuánto vale una respuesta
+
+Queremos medir lo que se aprende cuando ocurre algo de probabilidad $p$. Pedimos dos cosas. Que lo raro enseñe más que lo corriente. Y que dos noticias independientes, cada una con su valor, valgan juntas la **suma**. Las probabilidades independientes se multiplican, y lo que convierte productos en sumas es un logaritmo.
+
+!!!def:#sorpresa Sorpresa
+   La **sorpresa** de algo que ocurre con probabilidad $p$ es $\log_2 \frac1p$, y se mide en **bits**. Un bit es lo que enseña una respuesta que podía ser sí o no con la misma probabilidad.
+
+Lo que ocurre siempre ($p = 1$) tiene sorpresa $0$. Que sea el gato, $1$ bit. Que sea la foca, $6$ bits, y seis eran las preguntas que hacían falta para llegar a ella.
+
+!!!def:#entropia Entropía
+   Si algo toma $n$ valores con probabilidades $p_1, \dots, p_n$, su **entropía** es la sorpresa media:
+   $$H = \sum_i p_i \log_2 \frac1{p_i}$$
+   (los valores con $p_i = 0$ no cuentan).
+
+La entropía no habla de lo que ha salido, sino de lo que **falta por saber** antes de mirar. Para los ocho animales vale $2$ bits. Para una moneda, $1$. Para una moneda que siempre cae de cara, $0$.
+
+### El lema que lo sostiene todo
+
+Casi todo este libro descansa en una desigualdad pequeña. Dice que, para poner precios, lo mejor es usar las probabilidades verdaderas.
+
+!!!lema:#gibbs Las probabilidades de otro salen más caras
+   Si $p_i$ son probabilidades y $q_i > 0$ suman como mucho $1$, entonces
+   $$\sum_i p_i \log_2 \frac1{p_i} \;\le\; \sum_i p_i \log_2 \frac1{q_i},$$
+   y solo hay igualdad si $q_i = p_i$ para todo $i$.
+
+!!!demo: Demostración
+   La recta $x - 1$ toca a la curva $\ln x$ en $x = 1$ y en los demás sitios queda por encima: $\ln x \le x - 1$. Entonces, sumando solo donde $p_i > 0$,
+   $$\sum_i p_i \ln \frac{q_i}{p_i} \;\le\; \sum_i p_i \left(\frac{q_i}{p_i} - 1\right) = \sum_i q_i - \sum_i p_i \;\le\; 1 - 1 = 0.$$
+   Eso es lo que se quería, dividido entre $\ln 2$. Para que haya igualdad hace falta que todos los $q_i / p_i$ valgan $1$.
+
+Lo que se paga de más, $\sum p_i \log_2 \frac{p_i}{q_i}$, es la **divergencia** de Kullback y Leibler: cuánto cuesta creer $q$ cuando lo cierto es $p$.
+
+!!!teorema:#maxima Entre cero y el logaritmo
+   Con $n$ valores, $0 \le H \le \log_2 n$. Vale $0$ solo si no hay duda, y $\log_2 n$ solo si los $n$ son igual de probables.
+
+!!!demo: Demostración
+   Ninguna sorpresa es negativa, y solo es cero si la probabilidad es $1$. Para la otra parte, basta el [[#gibbs]] con $q_i = \frac1n$: el lado derecho es $\sum p_i \log_2 n = \log_2 n$.
+
+### Nadie puede preguntar menos
+
+Una manera de preguntar, por complicada que sea, es un **árbol**: en cada nudo hay una pregunta, según la respuesta se va a un lado o a otro, y en cada hoja hay un animal. Las preguntas que cuesta un animal son los pasos hasta su hoja.
+
+!!!lema:#moneda-arbol Una moneda que baja por el árbol
+   Si las hojas de un árbol están a $\ell_1, \dots, \ell_n$ pasos, entonces $\sum_i 2^{-\ell_i} \le 1$.
+
+!!!demo: Demostración
+   Contestemos a cara o cruz, sin mirar las preguntas. La probabilidad de acabar en la hoja $i$ es $2^{-\ell_i}$, porque hay que acertar $\ell_i$ respuestas seguidas. No se puede acabar en dos hojas a la vez, así que esas probabilidades suman como mucho $1$.
+
+!!!teorema:#minimo El mínimo de preguntas
+   Ninguna manera de preguntar necesita, de media, menos de $H$ preguntas.
+
+!!!demo: Demostración
+   Llamemos $q_i = 2^{-\ell_i}$. Por el [[#moneda-arbol]] suman como mucho $1$, y se puede usar el [[#gibbs]]:
+   $$\text{media} = \sum_i p_i \ell_i = \sum_i p_i \log_2 \frac1{q_i} \;\ge\; \sum_i p_i \log_2 \frac1{p_i} = H.$$
+
+La demostración dice también cuándo se llega al mínimo: cuando $\ell_i = \log_2 \frac1{p_i}$, es decir, cuando cada cosa cuesta **exactamente su sorpresa**. Con los ocho animales se puede, porque todas las probabilidades son potencias de un medio.
+
+### Por qué hay que partir por el peso
+
+!!!teorema:#agrupar Preguntar reparte la entropía
+   Si una pregunta tiene respuesta «sí» con probabilidad $s$, entonces
+   $$H = h(s) + s\, H_{\text{sí}} + (1-s)\, H_{\text{no}},$$
+   donde $h(s)$ es la entropía de la respuesta, y $H_{\text{sí}}$ y $H_{\text{no}}$, la que queda en cada caso.
+
+!!!demo: Demostración
+   Un valor $i$ del grupo del sí tiene, sabida la respuesta, probabilidad $\frac{p_i}{s}$. Su sorpresa se parte en dos: $\log_2 \frac1{p_i} = \log_2 \frac1s + \log_2 \frac{s}{p_i}$. Al hacer la media, los primeros trozos dan $h(s)$ y los segundos dan lo que queda en cada grupo.
+
+Una pregunta quita, de media, $h(s)$ bits. Y por el [[#maxima]], $h(s) \le 1$, con igualdad solo en $s = \frac12$. Preguntar por el gato quita un bit entero; partir en cuatro y cuatro, mucho menos.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: la entropía de una respuesta
+   ~~~~ Julia live
+   using Plots
+   plot(0:0.005:1, binaria; label = "", linewidth = 2,
+        xlabel = "probabilidad de que sea sí", ylabel = "bits")
+   scatter!([1/2, 15/16], binaria.([1/2, 15/16]); label = "",
+            color = :firebrick)
+   annotate!(1/2, 0.93, ("el gato", 9))
+   annotate!(0.84, 0.3, ("los cuatro primeros", 9))
+   ~~~~
+
+!!!code: Pruébalo: ¿se puede bajar de la entropía?
+   Probabilidades al azar, cinco mil veces, y lo que cuesta partir por el peso.
+
+   ~~~~ Julia live
+   Random.seed!(1)
+   sobra = map(1:5000) do _
+       r = rand(rand(2:40)) .^ 3
+       r ./= sum(r)
+       de_media(r, por_mitades(r)) - entropia(r)
+   end
+   @printf("de menos sobra %.4f; de más, %.4f\n", extrema(sobra)...)
+   @printf("Quijote: entropía %.3f, preguntas %.3f\n", entropia(qs),
+           de_media(qs, por_mitades(qs)))
+   ~~~~
+
+Nunca se baja de la entropía, y aquí nunca se pasa en más de una pregunta. En el [capítulo siguiente](../Escribir_con_Menos/index.html) veremos que con el mejor árbol lo que sobra es menos de una pregunta.
+
+### Romper una hipótesis: creer otras probabilidades
+
+El [[#minimo]] supone que se conocen las $p_i$. ¿Y si estás convencido de que Ana prefiere la foca?
+
+!!!code: Pruébalo: jugar con las ideas equivocadas
+   ~~~~ Julia live
+   creo = reverse(ps)
+   mal = por_mitades(creo)
+   @printf("jugando bien:         %.3f\n", de_media(ps, listas_ps))
+   @printf("con la lista al revés: %.3f\n", de_media(ps, mal))
+   @printf("entropía + divergencia: %.3f\n",
+           entropia(ps) + divergencia(ps, creo))
+   ~~~~
+
+Se paga exactamente la divergencia, porque las probabilidades que creíamos son mitades de mitades y cada animal cuesta $\log_2 \frac{1}{q_i}$. Y es mucho: casi seis preguntas, cuando sin saber nada bastan tres. Una idea equivocada y firme sale más cara que no tener ninguna.
+
+### Romper otra: que alguien mienta
+
+La demostración del árbol da por hecho que las respuestas son ciertas. Si Ana se equivoca una vez de cada diez, llegar a una hoja ya no significa nada. No basta con preguntar $H$ veces: hay que preguntar de más, y saber cuánto es toda la [segunda parte](../La_Letra_del_DNI/index.html) del libro.
+
+## Resultados
+
+| Situación | Entropía | Preguntas |
+|---|---|---|
+| $n$ cosas igual de probables | $\log_2 n$ | $\lceil \log_2 n \rceil$ bastan siempre |
+| probabilidades $p_i$ | $\sum p_i \log_2 \frac1{p_i}$ | de media, nunca menos |
+| todas las $p_i$, potencias de $\frac12$ | la misma cuenta | de media, justo esas |
+| se cree $q$ y es $p$ | $H(p)$ | si cada cosa cuesta $\log_2 \frac{1}{q_i}$, se paga además $\sum p_i \log_2 \frac{p_i}{q_i}$ |
+
+## De vuelta a los ocho animales
+
+Hacen falta **dos** preguntas de media, y nadie puede hacerlo con menos. La manera de lograrlo es preguntar primero por el gato, luego por el perro, por el loro y por el burro, y partir en dos y dos los cuatro que quedan, aunque alguna partida se alargue hasta seis. Si lo que importa es el **peor** caso, y no la media, lo mejor sigue siendo partir en cuatro y cuatro: tres preguntas siempre.
+
+Y las veinte preguntas del juego dan para mucho: distinguen $2^{20}$ cosas igual de probables, más de un millón.
+
+No hemos dicho cómo encontrar el mejor árbol cuando las probabilidades no son tan cómodas. Partir por el peso no siempre lo da.
+
+## Más allá de adivinar
+
+### Contraseñas
+
+Lo que protege una contraseña no es lo rara que parece, sino la entropía de la **manera de elegirla**. Ocho letras sorteadas entre $27$ dan $8 \log_2 27 \approx 38$ bits. Una palabra del diccionario con dos cifras detrás, poco más de veinte, aunque sea más larga. Quien ataca también sabe jugar: empieza por las más probables.
+
+### Una balanza
+
+Doce monedas, una falsa que no se sabe si pesa más o menos, y una balanza de platillos. Hay $24$ posibilidades, y cada pesada tiene **tres** resultados: da como mucho $\log_2 3 \approx 1.58$ bits. Con dos pesadas no se llega a $\log_2 24 \approx 4.58$. Hacen falta tres, y se puede hacer con tres. La cuenta no dice cómo, pero sí que es inútil buscarlo con dos.
+
+### Física y máquinas que aprenden
+
+Una fórmula igual, salvo la constante, mide el desorden de un gas. Y muchos programas que aprenden a clasificar buscan, en cada paso, la pregunta que más entropía quita.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que se puede bajar de tres preguntas aceptando que algunas partidas sean largas. Y que siempre queda un suelo.
+
+!!!note: Lo que dio la teoría
+   - **El suelo**: la entropía, que vale para cualquier manera de preguntar, también para las que no se le han ocurrido a nadie.
+   - **Cómo acercarse**: preguntas con un sí y un no igual de probables.
+   - **El precio de equivocarse**: la divergencia.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **la entropía es el número de preguntas de sí o no que hacen falta, de media, para saber lo que no se sabe**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-entropia La entropía de una lista
+   Escribe una función que reciba una lista de **veces** que ha salido cada cosa (no probabilidades) y dé la entropía en bits. Puede haber ceros.
+
+   ~~~~ Julia live ejercicio
+   function entropia_de_veces(veces)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   entropia_de_veces([1, 1, 1, 1]) ≈ 2
+   entropia_de_veces([32, 16, 8, 4, 1, 1, 1, 1]) ≈ 2
+   entropia_de_veces([7, 0, 0]) == 0
+   entropia_de_veces([3, 0, 1]) ≈ 0.8112781244591328
+   ~~~~
+
+   ~~~~ Julia solucion
+   function entropia_de_veces(veces)
+       total = sum(veces)
+       suma = 0.0
+       for v in veces
+           v > 0 && (suma += v / total * log2(total / v))
+       end
+       return suma
+   end
+   ~~~~
+
+!!!ejercicio:#ej-numero Adivinar un número
+   Escribe la función que adivina un número entre `1` y `n`. Le das preguntas a `mayor(k)`, que contesta si el número es mayor que `k`. Devuelve una pareja: el número y las preguntas hechas, que no deben pasar de $\lceil \log_2 n \rceil$.
+
+   ~~~~ Julia live ejercicio
+   function adivinar(mayor, n)
+       return (0, 0)   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   adivinar(k -> 37 > k, 100)[1] == 37
+   adivinar(k -> 1 > k, 100)[1] == 1
+   all(adivinar(k -> x > k, 100)[1] == x for x in 1:100)
+   maximum(adivinar(k -> x > k, 100)[2] for x in 1:100) == 7
+   maximum(adivinar(k -> x > k, 64)[2] for x in 1:64) == 6
+   ~~~~
+
+   ~~~~ Julia solucion
+   function adivinar(mayor, n)
+       desde, hasta, hechas = 1, n, 0
+       while desde < hasta
+           medio = (desde + hasta) ÷ 2
+           hechas += 1
+           if mayor(medio)
+               desde = medio + 1
+           else
+               hasta = medio
+           end
+       end
+       return (desde, hechas)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-mejor La mejor pregunta
+   Con las probabilidades `ps` (como mucho doce), encuentra la pregunta que más enseña: el grupo que hay que nombrar para que el «sí» esté lo más cerca posible de $\frac12$. Devuelve los bits que da de media esa pregunta.
+
+   ~~~~ Julia live ejercicio
+   function mejor_pregunta(ps)
+       return 0.0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   mejor_pregunta([1/2, 1/4, 1/4]) ≈ 1
+   mejor_pregunta([0.9, 0.1]) ≈ 0.4689955935892812
+   mejor_pregunta([0.4, 0.35, 0.25]) ≈ 0.9709505944546686
+   mejor_pregunta([0.3, 0.3, 0.2, 0.2]) ≈ 1
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mejor_pregunta(ps)
+       mejor = 0.0
+       for grupo in 1:2^length(ps)-2
+           s = sum(ps[i] for i in eachindex(ps) if isodd(grupo >> (i - 1)))
+           h = -s * log2(s) - (1 - s) * log2(1 - s)
+           mejor = max(mejor, h)
+       end
+       return mejor
+   end
+   ~~~~
+
+!!!ejercicio:#ej-cartas Una baraja
+   Alguien saca una carta de una baraja de $40$. ¿Cuál es la entropía? ¿Cuánto baja si te dicen que es una figura? ¿Y si te dicen que **no** lo es? Comprueba el [[#agrupar]] con esa pregunta.
+
+!!!ejercicio:#ej-dos Dos dados
+   Calcula la entropía de la suma de dos dados y compárala con la de los dos dados por separado. ¿Dónde está la diferencia? ¿Puede tener una cuenta hecha con unos datos más entropía que los datos?
+
+!!!ejercicio:#ej-monedas Nueve monedas
+   De nueve monedas, una pesa **menos**. ¿Cuántas pesadas hacen falta como mínimo, según la entropía? Encuentra la manera de hacerlo con ellas. Después, busca cuántas monedas se pueden resolver con tres pesadas.
+
+## Referencias
+
+<div class="referencias" data-lecturas="shannon1948,cover2005,mackay2003"></div>

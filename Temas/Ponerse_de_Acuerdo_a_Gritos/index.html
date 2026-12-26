@@ -1,0 +1,329 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Ponerse de acuerdo a gritos
+
+Dos personas que no se conocen, en una plaza llena de gente, se dicen unos cuantos números a voces. Todo el mundo los oye. Al acabar, las dos saben un número que **no sabe nadie más**. Parece un truco, y durante mucho tiempo se creyó imposible: para hablar en secreto había que haberse visto antes. En 1976 se publicó cómo hacerlo. Tu navegador lo hace cada vez que abre una página.
+
+## El problema
+
+!!!note: Una clave sin haberse visto
+   Ana y Bruno tienen un buen cifrado, pero necesitan una clave común. No se han visto nunca y Eva escucha **todo** lo que se dicen. **¿Pueden acordar una clave que Eva no sepa?**
+
+Si Eva oye lo mismo que Bruno, ¿en qué se diferencian? En una cosa: Bruno también sabe lo que **no** ha dicho.
+
+## La idea
+
+:::pieza acuerdo
+
+Cambia los secretos y mira que a las dos personas les sale siempre lo mismo. Luego dale a *Seguir*: Eva prueba una $x$ tras otra, de izquierda a derecha.
+
+!!!observacion: La idea
+   Hay cuentas fáciles de hacer y difíciles de **deshacer**. Si dos personas hacen una cada una y se cruzan los resultados, pueden llegar al mismo sitio por dos caminos. Quien solo ve los resultados tendría que deshacer uno.
+
+## Experimentar
+
+!!!code: Pruébalo: de ida
+   ~~~~ Julia live
+   include("Acuerdo.jl")
+   p, g = 467, 4
+   a, b = 71, 158                     # lo que no se dice
+   A, B = potencia(g, a, p), potencia(g, b, p)
+   println("se oye:        $A y $B")
+   println("Ana calcula:   ", potencia(B, a, p))
+   println("Bruno calcula: ", potencia(A, b, p))
+   println([potencia(g, x, p) for x in 1:12])
+   ~~~~
+
+La lista del final son las primeras potencias de $4$, con restos de $467$. Suben y bajan sin orden aparente. Midamos el trabajo de ir y el de volver.
+
+!!!code: Pruébalo: de ida y de vuelta
+   ~~~~ Julia live
+   using Printf, Random
+   azar = MersenneTwister(1)
+   println("  primo      ida (productos)   vuelta (pruebas)")
+   for cifras in 3:7
+       p = primo_seguro(10^cifras)
+       x = rand(azar, 1:p÷2)
+       ida = ndigits(x; base = 2) + count_ones(x)
+       vuelta = volver_a_ciegas(4, potencia(4, x, p), p) + 1
+       @printf("%9d %12d %18d\n", p, ida, vuelta)
+   end
+   ~~~~
+
+La ida crece como el número de **cifras**. La vuelta, como el número. ¿Siempre? ¿Y no hay un atajo?
+
+## La teoría
+
+### Dar vueltas
+
+!!!teorema:#fermat El pequeño teorema de Fermat
+   Si $p$ es primo y $a$ no es múltiplo de $p$, entonces $a^{p-1} \equiv 1 \pmod p$.
+
+!!!demo: Demostración
+   Multiplicar por $a$ solo cambia de orden los restos $1, 2, \dots, p - 1$, como vimos [al dividir](../Una_Mancha_en_el_Codigo/index.html#la_teor%C3%ADa/un_mundo_de_restos_donde_se_puede_dividir). El producto de todos es el mismo antes y después:
+   $$1 \cdot 2 \cdots (p-1) \equiv (a\cdot 1)(a \cdot 2) \cdots (a (p-1)) = a^{p-1}\,\bigl(1 \cdot 2 \cdots (p - 1)\bigr).$$
+   Ese producto no es múltiplo de $p$, así que se puede dividir entre él.
+
+!!!def:#orden Orden
+   Si $g$ no es múltiplo de $p$, su **orden** con restos de $p$ es el menor exponente $q > 0$ con $g^q \equiv 1$. Las potencias de $g$ dan entonces $q$ valores distintos, y vuelta a empezar.
+
+!!!lema:#divide El orden divide
+   Si $g^k \equiv 1$, el orden de $g$ divide a $k$. En particular, divide a $p - 1$.
+
+!!!demo: Demostración
+   Dividimos: $k = qc + r$, con $r < q$. Entonces $1 \equiv g^k = (g^q)^c g^r \equiv g^r$. Como $q$ es el menor exponente positivo que da $1$, tiene que ser $r = 0$.
+
+Interesa un orden **grande**: si $g$ da pocos valores, Eva los mira todos. Hay una manera cómoda de asegurarlo.
+
+!!!teorema:#seguro Primos seguros
+   Si $p = 2q + 1$, con $p$ y $q$ primos, y $q > 2$, el orden de $4$ con restos de $p$ es $q$.
+
+!!!demo: Demostración
+   $4^q = 2^{2q} = 2^{p-1} \equiv 1$, así que el orden divide a $q$. Como $q$ es primo, es $1$ o $q$. Y no es $1$, porque $4 \not\equiv 1$ si $p > 3$.
+
+### El acuerdo
+
+!!!def:#dh Acuerdo de Diffie y Hellman
+   A la vista de todos se fijan $p$ y $g$. Sea $q$ el orden de $g$. Ana sortea $a$ entre $1$ y $q - 1$, y dice $A = g^a$. Bruno sortea $b$ igual, y dice $B = g^b$, siempre con restos de $p$. La clave es
+   $$B^a \equiv g^{ab} \equiv A^b \pmod p.$$
+
+Hacer la cuenta es rápido, aunque $a$ tenga seiscientas cifras: elevando al cuadrado una y otra vez se llega a $g^a$ en unos $2 \log_2 a$ productos.
+
+Eva tiene $p$, $g$, $g^a$ y $g^b$, y quiere $g^{ab}$. Multiplicando lo que tiene le sale $g^{a+b}$, que no sirve. Si supiera sacar $a$ de $g^a$, habría acabado. A eso se le llama **logaritmo discreto**. No se conoce otra manera de atacar que sea mejor, y no se conoce ninguna rápida. Tampoco se ha **demostrado** que no la haya [@diffie1976].
+
+### El mejor atajo que cabe en unas líneas
+
+!!!teorema:#saltos Pasos pequeños, saltos grandes
+   Si el orden de $g$ es $q$, se encuentra $x$ a partir de $g^x$ con unos $2\sqrt q$ productos, apuntando $\sqrt q$ números.
+
+!!!demo: Demostración
+   Sea $m$ el primer entero con $m^2 \ge q$. Cualquier $x$ menor que $q$ se escribe como $x = im + j$, con $i$ y $j$ menores que $m$. Entonces
+   $$g^{x} \cdot (g^{-m})^i = g^j.$$
+   Se apuntan los $m$ valores de $g^j$. Luego se parte de $g^x$ y se multiplica una y otra vez por $g^{-m}$, hasta caer en uno apuntado. En $m$ saltos como mucho se cae, y se leen $i$ y $j$.
+
+La raíz es un ahorro enorme: de un billón a dos millones. Pero basta con **doblar** las cifras del primo para volver a estar como antes.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: a saltos
+   ~~~~ Julia live
+   for cifras in (6, 9, 12)
+       p = primo_seguro(10^cifras)
+       x = rand(azar, 1:p÷2)
+       hallada = volver_a_saltos(4, potencia(4, x, p), p;
+                                 tope = p ÷ 2)
+       @printf("primo %d: x = %d, hallada: %s, unos %d pasos\n",
+               p, x, hallada == x, 2isqrt(p ÷ 2))
+   end
+   ~~~~
+
+!!!code: Pruébalo: con números de los de verdad
+   Un primo seguro de cien cifras. Se encuentra en un par de segundos y el acuerdo es inmediato.
+
+   ~~~~ Julia live
+   P = primo_seguro(big(10)^100)
+   x, y = rand(azar, big(1):P÷2, 2)
+   X, Y = potencia(big(4), x, P), potencia(big(4), y, P)
+   println("Ana dice   ", X)
+   println("Bruno dice ", Y)
+   println("les sale lo mismo: ",
+           potencia(Y, x, P) == potencia(X, y, P))
+   ~~~~
+
+Con saltos harían falta $10^{50}$ pasos. (Hay métodos mejores que este, y por eso en la práctica se usan más de seiscientas cifras.)
+
+### Romper una hipótesis: que Eva solo escuche
+
+!!!code: Pruébalo: Eva en medio
+   Eva corta el cable. A cada lado se hace pasar por la otra persona.
+
+   ~~~~ Julia live
+   p, g = 467, 4
+   a, b, e = 71, 158, 33
+   A, B, E = potencia.(g, (a, b, e), p)
+   println("Ana manda $A, y a Bruno le llega $E")
+   println("Bruno manda $B, y a Ana le llega $E")
+   println("clave de Ana:   ", potencia(E, a, p),
+           "   (Eva: ", potencia(A, e, p), ")")
+   println("clave de Bruno: ", potencia(E, b, p),
+           "   (Eva: ", potencia(B, e, p), ")")
+   ~~~~
+
+Eva comparte una clave con cada uno. Descifra lo que manda Ana, lo lee, lo vuelve a cifrar y se lo pasa a Bruno. Nadie nota nada. Las cuentas están bien: lo que falla es que Ana no sabe **con quién** se ha puesto de acuerdo. El acuerdo da un secreto, no una identidad. Eso lo arreglan las firmas, en [Demostrar que se sabe](../Demostrar_que_se_Sabe/index.html).
+
+### Romper otra: que el primo sea cualquiera
+
+Si $p - 1$ solo tiene factores pequeños, Eva puede buscar $x$ **a trozos**. Sea $r$ uno de ellos. Al elevar $g^x$ a $\frac{p-1}{r}$ sale un número que solo depende del resto de $x$ entre $r$, y solo hay $r$ posibilidades. Se prueban todas. Si los factores son distintos, con los restos de $x$ entre cada uno se conoce $x$, por el [teorema chino](../Matematicas_que_se_Usan/index.html#restos/varios_restos_la_vez). (Si alguno se repite, se saca también, cifra a cifra.)
+
+!!!code: Pruébalo: un primo malo
+   Aquí $p - 1 = 2\cdot5\cdot7\cdot13\cdot17\cdot23\cdot31$.
+
+   ~~~~ Julia live
+   p, g = 11_030_111, 7
+   trozos = (2, 5, 7, 13, 17, 23, 31)
+   println("¿el orden de $g es p − 1? ",
+           all(potencia(g, (p - 1) ÷ r, p) != 1 for r in trozos))
+   secreto = 7_654_321
+   y = potencia(g, secreto, p)
+   x, paso, pruebas = 0, 1, 0
+   for r in trozos
+       global x, paso, pruebas
+       k = (p - 1) ÷ r
+       base, meta = potencia(g, k, p), potencia(y, k, p)
+       resto = volver_a_ciegas(base, meta, p)
+       pruebas += resto + 1
+       while x % r != resto             # la x que cumple todos los restos
+           x += paso
+       end
+       paso *= r
+   end
+   println("hallada $x con $pruebas pruebas, en vez de ", secreto + 1)
+   ~~~~
+
+Otra vez lo mismo que en [la clave que se repite](../La_Clave_que_se_Repite/index.html): acertar un trozo **se nota** [@pohlig1978]. Con un primo seguro no hay trozos: $q$ es primo, y es enorme.
+
+## Resultados
+
+| Con un primo de $n$ bits | Pasos |
+|---|---|
+| hacer $g^x$ | unos $2n$ productos |
+| volver probando | $2^n$ |
+| volver a saltos | $2^{n/2}$, y otro tanto de memoria |
+| volver, si $p - 1$ solo tiene factores pequeños | muy pocos |
+
+| Eva… | ¿Se entera de la clave? |
+|---|---|
+| solo escucha, primo grande y seguro | nadie sabe cómo |
+| se pone en medio | sí, de las dos |
+
+## De vuelta a la plaza
+
+**Pueden.** Cada persona sortea un número, dice en voz alta una potencia y eleva lo que oye. La clave no la elige nadie: sale de lo que ha puesto cada una. Eva tendría que deshacer una potencia, y no sabe.
+
+No es un secreto perfecto. Eva tiene **toda** la información: $a$ está determinado por $g^a$. Lo que no tiene es tiempo. El secreto ya no lo guarda la probabilidad, como en el [cuaderno](../Un_Secreto_Perfecto/index.html), sino la dificultad de una cuenta.
+
+## Más allá de la plaza
+
+### Olvidar para proteger
+
+Como la clave se acuerda en el momento, se puede acordar una nueva en cada conversación y **borrar** después los números sorteados. Así, si alguien graba hoy todo lo cifrado y dentro de cinco años roba el ordenador, no encuentra nada con que abrirlo.
+
+### Un primo para todos
+
+Durante años, muchísimos servidores usaron el mismo primo de $512$ bits, por comodidad. Los mejores métodos hacen un trabajo largo que solo depende del primo y, una vez hecho, cada conversación se rompe en un minuto. En 2015 un grupo de investigación lo hizo, para avisar [@adrian2015]. No es que las cuentas estuvieran mal, sino que el primo se había quedado pequeño y que romper **uno** los rompía todos.
+
+### Otras cuentas difíciles de deshacer
+
+Con restos hay métodos mejores que los saltos. Existen otros sitios donde se puede «sumar» y no se conoce ninguno mejor: las curvas elípticas. Con ellas bastan $256$ bits. Lo contamos en [Más allá de los secretos](../Mas_Alla_de_los_Secretos/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que ir cuesta tanto como cifras tiene el número, y volver, tanto como el número.
+
+!!!note: Lo que dio la teoría
+   - **Por qué coinciden las dos personas**: el orden de los exponentes da igual.
+   - **Qué primo elegir**, para que no haya vueltas cortas ni trozos.
+   - **El primer atajo**, que cuesta una raíz cuadrada.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **dos personas pueden acordar un secreto delante de todo el mundo si hay una cuenta que es fácil hacer y nadie sabe deshacer**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-potencia Elevar deprisa
+   Calcula el resto de $g^x$ entre $p$, sin `powermod` ni `potencia`. Alguna prueba tiene un exponente enorme: hay que elevar al cuadrado.
+
+   ~~~~ Julia live ejercicio
+   function elevar(g, x, p)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   elevar(4, 5, 467) == 90
+   elevar(2, 0, 7) == 1
+   elevar(3, 1_000_000_000_000_000, 1009) == powermod(3, 1_000_000_000_000_000, 1009)
+   elevar(5, 466, 467) == 1
+   elevar(10, 3, 7) == 6
+   ~~~~
+
+   ~~~~ Julia solucion
+   function elevar(g, x, p)
+       r, c = 1, mod(g, p)
+       while x > 0
+           isodd(x) && (r = r * c % p)
+           c = c * c % p
+           x = x ÷ 2
+       end
+       return r % p
+   end
+   ~~~~
+
+!!!ejercicio:#ej-orden Cuándo se vuelve a empezar
+   Calcula el orden de `g` con restos de `p`: el menor exponente mayor que cero que da $1$.
+
+   ~~~~ Julia live ejercicio
+   function mi_orden(g, p)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   mi_orden(4, 467) == 233
+   mi_orden(1, 7) == 1
+   mi_orden(3, 7) == 6
+   mi_orden(6, 7) == 2
+   all(100 % mi_orden(g, 101) == 0 for g in 1:100)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mi_orden(g, p)
+       x, k = g % p, 1
+       while x != 1
+           x = x * g % p
+           k += 1
+       end
+       return k
+   end
+   ~~~~
+
+!!!ejercicio:#ej-eva Eva, con un primo pequeño
+   Eva ha oído `g`, `p`, `A` y `B`. Escribe la función que da la clave. El primo es pequeño: se puede probar.
+
+   ~~~~ Julia live ejercicio
+   function espiar(g, p, A, B)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   espiar(4, 467, powermod(4, 71, 467), powermod(4, 158, 467)) == powermod(4, 71 * 158, 467)
+   espiar(2, 11, 8, 5) == 4
+   espiar(5, 23, 1, 7) == 1
+   espiar(5, 23, 5, 7) == 7
+   ~~~~
+
+   ~~~~ Julia solucion
+   function espiar(g, p, A, B)
+       a, v = 0, 1
+       while v != A
+           v = v * g % p
+           a += 1
+       end
+       return powermod(B, a, p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-tres-personas Entre tres
+   Ana, Bruno y Carla quieren una clave común, $g^{abc}$. ¿Qué tiene que decir cada persona, y en qué orden? ¿Cuántos mensajes hacen falta? Comprueba que nadie dice en voz alta la clave.
+
+!!!ejercicio:#ej-paridad Un bit que se escapa
+   Con un primo cualquiera y un $g$ de orden $p - 1$, demuestra que mirando $A^{(p-1)/2}$ se sabe si $a$ es par. ¿Por qué no pasa con $g = 4$ y un primo seguro?
+
+!!!ejercicio:#ej-buzon Un buzón
+   Bruno publica $B = g^b$ y se va de viaje. Ana quiere mandarle un mensaje cifrado que solo Bruno pueda leer a la vuelta. ¿Cómo lo hace con lo de este capítulo? ¿Qué tiene que mandar además del cifrado?
+
+## Referencias
+
+<div class="referencias" data-lecturas="diffie1976,hoffstein2014,katz2020"></div>

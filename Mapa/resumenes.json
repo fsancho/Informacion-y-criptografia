@@ -1,0 +1,688 @@
+{
+ "cuanto_cabe_en_un_cable.canal_capacidad": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "33f57c89b82a",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un canal es cualquier cosa por la que se manda algo y que puede cambiarlo: para cada entrada dice con qué probabilidad sale cada cosa. Su capacidad es la mayor información mutua que se puede conseguir entre lo que entra y lo que sale, eligiendo con qué frecuencia se usa cada entrada. Se mide en bits por uso. Es una propiedad del canal, no de quien lo utiliza, y resulta ser exactamente la velocidad a la que se puede hablar casi sin errores."
+ },
+ "cuanto_cabe_en_un_cable.capacidad_simetrico": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "33f57c89b82a",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un cable que cambia cada bit con probabilidad $p$ deja pasar $1 - h(p)$ bits útiles por bit mandado, donde $h(p)$ es la entropía de una moneda con esa probabilidad. Lo que se pierde es justo la duda sobre si hubo error. Con $p = 0.1$ queda $0.531$. Con $p = 0.5$ no queda nada. Y con $p = 1$ cabe todo, porque un cable que miente siempre se entiende igual de bien. Si los errores vienen a rachas, la capacidad es mayor."
+ },
+ "cuanto_cabe_en_un_cable.codificacion_canal": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "b9091b47e37c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Es el resultado más sorprendente de Shannon. Un canal con ruido tiene una capacidad $C$. Si se mandan menos de $C$ bits útiles por bit, la probabilidad de equivocarse se puede hacer tan pequeña como se quiera, alargando las palabras y sin ir más despacio. Si se mandan más, casi todo sale mal, con cualquier código. Antes se creía que para no equivocarse había que acercarse a no decir nada. Dice que los códigos existen, no cuáles son: encontrarlos costó casi cincuenta años."
+ },
+ "cuanto_cabe_en_un_cable.codigo_al_azar": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "b9091b47e37c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para demostrar que hay códigos buenos, Shannon no construyó ninguno: los sorteó. Se eligen las palabras a cara o cruz y se lee buscando la más parecida a lo que llega. La media de los fallos entre todos los códigos posibles se va a cero al alargar las palabras, así que alguno tiene que ser bueno, y de hecho casi todos lo son. No sirven en la práctica: con palabras largas, comparar con todas es imposible. Por eso se buscan códigos con estructura."
+ },
+ "cuanto_cabe_en_un_cable.repeticion": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "7623838be190",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La manera más simple de protegerse del ruido es repetir cada bit y hacer caso a la mayoría. Funciona: con más repeticiones, el error baja muy deprisa. Pero sale cara. Con un cable que cambia uno de cada diez bits, para fallar una vez entre un millón hay que repetir $23$ veces, y para fallar menos hay que repetir más. La velocidad se acerca a cero. Protege cada bit por su cuenta, y lo que se gana al proteger muchos juntos es la clave de los códigos buenos."
+ },
+ "demostrar_que_se_sabe.conocimiento_cero": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e335907a74a3",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Una prueba es de conocimiento cero si quien pregunta no aprende nada salvo que es verdad. Para decirlo con exactitud se pide que las conversaciones se puedan imitar: que alguien sin el secreto fabrique otras con las mismas probabilidades. Lo que se lleva a casa quien pregunta lo podría haber hecho en casa. Por eso un vídeo de la prueba no convence a una tercera persona. Todo lo que se puede comprobar deprisa se puede demostrar así, aunque para el caso general hace falta suponer que hay cuentas difíciles."
+ },
+ "demostrar_que_se_sabe.firma": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "135329cd02c0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para firmar un mensaje sin que nadie pregunte, la pregunta la pone una función resumen: es la huella del primer mensaje junto con el texto. Quien firma no puede elegirla, porque al cambiar cualquier cosa cambia. La firma se comprueba con la clave pública, convence a cualquiera y no se puede pasar a otro texto. Con ella se sabe quién ha escrito algo y que nadie lo ha cambiado. Exige un número sorteado nuevo cada vez: repetirlo descubre la clave."
+ },
+ "demostrar_que_se_sabe.prueba_interactiva": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "7bfde5db5a9f",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Ana dice que sabe abrir la puerta del fondo de una cueva con dos pasillos. Entra por uno sin que la vean, y Bruno grita después por cuál tiene que salir. Si sabe abrirla, siempre puede. Si no, solo acierta cuando había entrado por ese lado: la mitad de las veces. Tras diez rondas sin fallos, la probabilidad de que sea suerte es menor que una entre mil. Lo que convence es que la pregunta llega después de la elección, y que Bruno la ha inventado."
+ },
+ "demostrar_que_se_sabe.quien_responde_sabe": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e335907a74a3",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "¿Por qué convence la prueba de Schnorr? Porque quien pudiera responder a dos preguntas distintas con el mismo primer mensaje tendría el secreto: restando las dos respuestas y dividiendo entre la diferencia de las preguntas sale $x$. Así que quien no lo sabe puede responder a una pregunta como mucho, y acierta con probabilidad ridícula. La misma cuenta sirve de ataque: si alguien firma dos mensajes con el mismo número sorteado, cualquiera calcula su clave. Le pasó al fabricante de una consola."
+ },
+ "demostrar_que_se_sabe.schnorr": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e335907a74a3",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Ana ha publicado $y = g^x$ y quiere demostrar que conoce $x$. Sortea $r$ y manda $t = g^r$. Bruno pregunta con un número $c$ sorteado. Ana responde $s = r + cx$. Bruno comprueba que $g^s = t\\,y^c$. El número $r$ esconde a $x$ en la respuesta, como un cuaderno de un solo uso. Con una sola ronda basta, porque hay muchísimas preguntas posibles y quien no sabe $x$ solo puede tener preparada una. Es la base de muchas firmas."
+ },
+ "demostrar_que_se_sabe.schnorr_cero": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e335907a74a3",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para fabricar una conversación de Schnorr sin saber el secreto se hace al revés: se sortean primero la pregunta $c$ y la respuesta $s$, y se calcula el primer mensaje que las hace cuadrar, $t = g^s y^{-c}$. El resultado tiene exactamente las mismas probabilidades que una conversación verdadera. No contradice que la prueba convenza: en directo, el primer mensaje va antes que la pregunta, y ese orden es lo que no se puede imitar. Por eso, si se adivina la pregunta, se puede engañar."
+ },
+ "encontrar_el_bit_estropeado.codigo_hamming": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "4f9d81c2c0cb",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El código de Hamming guarda cuatro bits de datos en siete. Los tres añadidos se ponen en los lugares $1$, $2$ y $4$, y se eligen para que el síndrome sea cero. Si llega un bit cambiado, el síndrome es el número de su lugar, y se arregla. Repetir cada bit tres veces hace lo mismo con doce. No se puede con menos de siete, así que no sobra nada. Con dos errores se equivoca y no lo sabe; con un bit más de paridad, al menos lo avisa."
+ },
+ "encontrar_el_bit_estropeado.corregir_distancia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "03416494989c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si las palabras de un código están todas a distancia $d$ o más, se notan hasta $d - 1$ errores, porque con menos de $d$ no se llega a otra palabra. Y se corrigen hasta la mitad: si hay $t$ errores y $d \\ge 2t + 1$, la palabra enviada es la más cercana a lo que llega, y ninguna otra está igual de cerca. Con distancia tres se corrige un error. Detectar cuesta la mitad que corregir, y hay que decidir qué se quiere."
+ },
+ "encontrar_el_bit_estropeado.cota_hamming": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "ff3279d17c76",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para corregir $t$ errores, alrededor de cada palabra del código hay que reservar todas las que se le parecen salvo en $t$ lugares. Esos grupos no se pueden pisar, y todos juntos tienen que caber entre las $2^n$ palabras. De esa cuenta sale cuántas palabras puede haber como mucho. Con siete bits y un error, cada palabra ocupa ocho sitios, y $128$ entre $8$ son $16$: cuatro bits de datos. Cuando no sobra ni un hueco, el código se llama perfecto."
+ },
+ "encontrar_el_bit_estropeado.distancia_hamming": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "03416494989c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La distancia de Hamming entre dos palabras de la misma longitud es el número de lugares en que se diferencian: cuántos errores harían falta para pasar de una a otra. Cumple lo que se espera de una distancia, también que dar un rodeo nunca acorta. La distancia mínima de un código es la menor entre dos de sus palabras, y dice lo que el código aguanta. Con palabras de bits se calcula en un momento: se suman sin llevar y se cuentan los unos."
+ },
+ "encontrar_el_bit_estropeado.entrelazado": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "dfc2e487cc25",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Los códigos suelen calcularse para errores sueltos, pero un arañazo o un apagón estropean muchos bits seguidos. El remedio no necesita un código nuevo: se escriben varias palabras en filas y se mandan por columnas. Así, un daño de varios bits seguidos toca un solo bit de cada palabra, y cada una se arregla por su cuenta. No aumenta lo que se manda ni lo que se corrige: solo lo reparte. El precio es esperar a tener todas las palabras para leer la primera."
+ },
+ "encontrar_el_bit_estropeado.sindrome": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "4f9d81c2c0cb",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se numeran los lugares de una palabra de bits y se suman sin llevar los números de aquellos donde hay un uno. Eso es el síndrome. Las palabras de un código de Hamming son justo las que lo tienen igual a cero. Si se cambia un bit de una de ellas, el síndrome cambia en el número de ese lugar, y como antes era cero, el resultado es ese número: el error dice dónde está. No depende de qué palabra se envió, solo de los errores."
+ },
+ "escribir_con_menos.codificar_grupos": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "1817099dc556",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si a cada letra se le da su propia palabra, se puede perder casi un bit por letra. El remedio es dar palabras a grupos de $n$ letras. La entropía de un grupo de letras independientes es $nH$, y el bit que se pierde como mucho se reparte entre las $n$: la longitud por letra queda entre $H$ y $H + \\frac1n$. Con grupos largos se llega tan cerca de la entropía como se quiera. El inconveniente es que el número de grupos crece muy deprisa, y la tabla del código también."
+ },
+ "escribir_con_menos.codificar_letras": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "47287cd85193",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El mejor código que da una palabra a cada letra tiene una longitud media entre la entropía $H$ y $H + 1$. Que no baje de $H$ es el lema de Gibbs, leyendo las longitudes como probabilidades. Que se pueda quedar por debajo de $H + 1$ se ve dando a cada letra una palabra de longitud $\\log_2 \\frac{1}{p}$, redondeada hacia arriba: esas longitudes cumplen la desigualdad de Kraft. Lo que se pierde es ese redondeo, y puede ser casi un bit si una letra es muy probable."
+ },
+ "escribir_con_menos.codigo_prefijo": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "720f5480cfa2",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para escribir con ceros y unos hay que dar una palabra a cada letra. Si las palabras tienen distinta longitud, al juntarlas puede no saberse dónde acaba cada una. Un código es prefijo si ninguna palabra es el comienzo de otra: en cuanto se completa una, se sabe que ha terminado, sin mirar lo que sigue. Se dibuja como un árbol con las letras en las hojas. El alfabeto Morse no es prefijo, y por eso necesita silencios entre letras."
+ },
+ "escribir_con_menos.huffman": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "0a514a270095",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El algoritmo de Huffman encuentra el mejor código prefijo. Toma los dos símbolos menos probables, los une en uno solo con la suma de sus probabilidades y repite hasta que queda uno. El árbol de esas uniones es el código. Es óptimo porque en algún código óptimo los dos menos probables son hermanos y están en lo más hondo, así que unirlos no estropea nada. Elegir siempre lo que ahora parece mejor casi nunca funciona; aquí se demuestra que sí. Está dentro de los ficheros ZIP y de las fotos JPEG."
+ },
+ "escribir_con_menos.kraft": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "603f253a2517",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Dar una palabra corta a una letra tiene un precio: ocupa una parte del árbol que ya no pueden usar las demás. Una palabra de longitud $\\ell$ ocupa $2^{-\\ell}$. La desigualdad de Kraft dice que en un código prefijo esas partes suman $1$ como mucho. Y al revés: si unas longitudes cumplen la desigualdad, hay un código prefijo que las tiene. Convierte la pregunta «¿existe este código?» en una suma, y permite tratar las longitudes como si fueran probabilidades."
+ },
+ "escribir_con_menos.mcmillan": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "603f253a2517",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Hay códigos que no son prefijo y aun así se leen de una sola manera, aunque a veces haya que esperar para decidir. ¿Se podría ahorrar algo usándolos? El teorema de McMillan dice que no: cualquier código que se lea sin ambigüedad cumple también la desigualdad de Kraft. Por tanto, para cada uno hay otro prefijo con las mismas longitudes. La demostración eleva la suma a una potencia grande: si pasara de $1$ crecería demasiado deprisa para las palabras que caben. Se puede exigir la comodidad de los prefijos sin perder nada."
+ },
+ "la_clave_que_se_repite.coincidencias_longitud": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "79e1a17ac82d",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En un texto cifrado con una palabra repetida, se compara cada letra con la que está $d$ lugares más allá. Si $d$ es múltiplo de la longitud de la clave, las dos llevan sumada la misma letra y coinciden tan a menudo como en el idioma. Si no, llevan letras distintas y coinciden menos. El teorema lo demuestra desarrollando un cuadrado. Al dibujar las coincidencias según $d$ sale un pico cada tantos lugares, y esa distancia es la longitud de la clave: el cifrado la está diciendo."
+ },
+ "la_clave_que_se_repite.distancia_unicidad": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "492368b54d1a",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Con muy poco texto cifrado, muchas claves dan mensajes con sentido, y no se puede saber cuál es la buena. Cada letra que llega descarta claves, porque en un idioma casi todo lo que se puede escribir no quiere decir nada. Cuando lo que sobra en el texto supera la duda de la clave, queda un solo mensaje posible. Con una palabra de seis letras son menos de diez. Eso no quiere decir que sea fácil encontrarlo: solo que ya está decidido."
+ },
+ "la_clave_que_se_repite.indice_coincidencia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "bc5e0de0bd25",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Es la probabilidad de que dos letras de un texto, elegidas al azar, sean iguales: la suma de los cuadrados de las frecuencias. Con letras sorteadas vale $\\frac{1}{27}$, que es lo mínimo; en español, el doble. Lo importante es que no cambia si a todas las letras se les suma lo mismo, porque son las mismas frecuencias en otro orden. Por eso sigue delatando a un idioma después de cifrarlo así, y permite distinguir una columna bien elegida de una mezcla."
+ },
+ "la_clave_que_se_repite.kerckhoffs": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "2526b9d39936",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un cifrado tiene que resistir aunque quien ataca sepa exactamente cómo funciona, y no conozca solo la clave. Lo escribió Auguste Kerckhoffs en 1883. Los métodos los usa mucha gente, van dentro de aparatos que se pierden y acaban sabiéndose; la clave es pequeña y se puede cambiar. Tiene una consecuencia práctica: conviene usar métodos públicos, que mucha gente haya intentado romper, y desconfiar de los que se presentan como secretos. Todo este libro supone que Eva conoce el método."
+ },
+ "la_clave_que_se_repite.letra_que_casa": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "31c025bb8c1b",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Conocida la longitud de la clave, el mensaje se reparte en columnas, y cada una es idioma con una letra fija sumada. Para encontrarla se prueban las $27$ y se mira con cuál se parecen más las frecuencias a las del idioma. El teorema dice que la buena es la que más casa. Así, en vez de $27^\\ell$ claves, se prueban $27\\ell$. Es el gran fallo de este cifrado: se puede acertar una parte de la clave y notar que se ha acertado. Hacen falta unas cincuenta letras por columna."
+ },
+ "la_clave_que_se_repite.vigenere": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f8cc34be7124",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se escribe una palabra secreta debajo del mensaje, repetida las veces que haga falta, y se suma cada letra con la de abajo, dando la vuelta después de la Z. Para descifrar se resta. La misma letra del mensaje se convierte unas veces en una y otras en otra, y las frecuencias se aplanan. Durante siglos se tuvo por imposible de romper. Pero una clave de seis letras no es más que seis cifrados sencillos intercalados, y cada uno se puede romper por separado."
+ },
+ "la_huella_de_un_fichero.arbol_merkle": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a09e04be367c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se calcula la huella de cada trozo de un fichero, luego la de cada pareja de huellas, y así hasta que queda una sola, la raíz, que resume todo. Si dos ficheros con el mismo número de trozos tienen la misma raíz, en algún sitio hay un choque. La ventaja es que para demostrar que un trozo está en el fichero basta con enseñarlo junto a una huella vecina por piso: veinte para un millón de trozos. Lo ideó Ralph Merkle, y se usa en copias de seguridad y registros públicos."
+ },
+ "la_huella_de_un_fichero.cadena_huellas": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c2585f49800f",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si cada página de un registro lleva la huella de la anterior, cambiar una página antigua obliga a rehacer todas las que vienen detrás. Si además se exige que cada huella empiece por muchos ceros, hacer una página cuesta millones de pruebas, y comprobarla, una sola. Reescribir el pasado cuesta entonces tanto como todo el trabajo acumulado desde aquel punto. Con esas dos ideas se construyó en 2008 un dinero sin banco. La cadena no dice si lo escrito es verdad: solo que no se ha cambiado."
+ },
+ "la_huella_de_un_fichero.choque_cumpleanos": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "0204cdbf372b",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Con $N$ huellas posibles, no hay que hacer $N$ pruebas para encontrar dos textos que coincidan: basta con alrededor de $1.18\\sqrt N$. Es la sorpresa de los cumpleaños: con $23$ personas ya es probable que dos coincidan, porque se comparan todas las parejas. Por eso una huella de $b$ bits solo resiste $2^{b/2}$ pruebas, y se usan $256$ para tener la seguridad de $128$. Encontrar otro texto con la huella de uno dado es mucho más difícil, unas $2^b$ pruebas."
+ },
+ "la_huella_de_un_fichero.funcion_resumen": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "b5f601111c14",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Una función resumen convierte un texto de cualquier longitud en un número fijo de bits, su huella. Al cambiar una letra, cambia más o menos la mitad de los bits, sin que se pueda prever cuáles. Se le pide que nadie sepa encontrar un texto con una huella dada, ni otro con la misma huella que uno conocido, ni dos cualesquiera que coincidan. Tiene que haber coincidencias, porque hay más textos que huellas; lo que se quiere es que nadie sepa dar una. SHA-256 es la más usada."
+ },
+ "la_huella_de_un_fichero.huella_adivinable": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "5ffa470f786b",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Guardar la huella de un dato no lo esconde si hay pocos datos posibles. Un DNI tiene cien millones de valores y un código de cuatro cifras, diez mil: se calculan todas las huellas y se compara. La función resumen no falla; se usa para algo que no promete. Por eso las contraseñas se guardan con un texto sorteado distinto para cada una, que impide preparar la lista una sola vez, y con funciones lentas a propósito, que hacen caro cada intento."
+ },
+ "la_huella_de_un_fichero.huella_demostrable": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "941adff9958a",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se toman dos números $g$ y $h$ con restos de un primo seguro, y a cada pareja $(x, y)$ se le asigna $g^x h^y$. Si alguien encuentra dos parejas distintas con el mismo resultado, de esa igualdad se despeja el exponente que lleva de $g$ a $h$: habría calculado un logaritmo discreto. Mientras nadie sepa hacer eso, nadie sabe encontrar un choque. Es demasiado lenta para usarla a diario, pero tiene lo que las rápidas no: una demostración de que romperla es tan difícil como otro problema conocido."
+ },
+ "la_letra_del_dni.congruencia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e802badeb6f1",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Dos números son congruentes con restos de $n$ si dejan el mismo resto al dividirlos entre $n$, es decir, si su diferencia es múltiplo de $n$. En sumas, restas y productos se puede cambiar un número por su resto en cualquier momento y el resultado no varía. Así una cuenta con números enormes se hace con números pequeños. Dividir es otra cosa, y solo se puede siempre cuando $n$ es primo. El reloj es el ejemplo de cada día: suma con restos de doce."
+ },
+ "la_letra_del_dni.digito_control": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "1d63c8c1bd89",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Una cifra o letra de control es un símbolo que se añade a un número y se calcula a partir de él. Quien lo recibe repite la cuenta: si no cuadra, algo está mal. En el DNI español es el resto de dividir el número entre $23$, convertido en letra. No dice dónde está el error ni cuál es el número bueno; solo avisa. Se usa también en las cuentas bancarias, los libros, las tarjetas y los paquetes que viajan por una red."
+ },
+ "la_letra_del_dni.errores_primo": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "1d63c8c1bd89",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Cambiar una cifra de un número lo aumenta o disminuye en un múltiplo de una potencia de diez por una cantidad entre $1$ y $9$. Si se divide entre un primo distinto de $2$, $3$, $5$ y $7$, ese cambio nunca es múltiplo de él, y el resto cambia: el error se nota. Con $23$ se nota además que se hayan cambiado de sitio dos cifras cualesquiera del DNI. Con un divisor compuesto se escapan errores, y no por ser pequeño: con $24$ pasan algunos que con $23$ se notan."
+ },
+ "la_letra_del_dni.lema_euclides": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e802badeb6f1",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si un número primo divide a un producto, divide al menos a uno de los factores. Con uno que no es primo no pasa: $6$ divide a $2 \\cdot 3$ sin dividir a ninguno. Traducido a restos, quiere decir que con un primo no aparecen ceros por sorpresa: si $a$ y $b$ no dan resto cero, su producto tampoco. Es la razón de que la letra del DNI funcione, de que se pueda dividir con restos de un primo y de que un polinomio tenga pocos ceros."
+ },
+ "la_letra_del_dni.limite_control": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "adc6311c6f4f",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Una letra de control solo puede tomar unos pocos valores. Con $m$ posibles, los números se reparten en $m$ grupos según su letra, y dos del mismo grupo no se distinguen. Por mucho que se piense la cuenta, uno de cada $m$ números elegidos al azar pasa por bueno; con el DNI, uno de cada $23$. Lo que sí se puede elegir es cuáles se escapan: se procura que no sean los errores que la gente comete. Contra quien engaña a propósito no sirve."
+ },
+ "la_letra_que_sigue.entropia_condicionada": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "82f533e956f0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La entropía condicionada $H(Y \\mid X)$ es la duda que queda sobre $Y$ cuando ya se conoce $X$, de media entre todos los valores de $X$. Si $X$ no tiene nada que ver, queda toda; si $X$ determina $Y$, no queda ninguna. En un texto, conocer la letra anterior quita dudas sobre la siguiente: tras una Q casi seguro que viene una U. Una observación concreta puede aumentar la duda, pero la media nunca aumenta: saber no estorba."
+ },
+ "la_letra_que_sigue.entropia_letra": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "98b0561354b8",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En un idioma, cada letra depende de las anteriores. Por eso su entropía no es la de las frecuencias sueltas, sino la duda que queda sobre la letra siguiente cuando se conocen todas las de antes. Mirando más letras hacia atrás la duda baja o se queda igual, así que hay un límite: la entropía por letra. En español pasa de $4$ bits con letras sueltas a bastante menos de $3$ con unas pocas de contexto. Su valor exacto no se conoce: solo se puede acotar, midiendo o jugando a adivinar."
+ },
+ "la_letra_que_sigue.informacion_mutua": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "82f533e956f0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La información mutua dice cuánto cuenta una cosa sobre otra: la duda que había sobre $Y$ menos la que queda al saber $X$, $I(X;Y) = H(Y) - H(Y \\mid X)$. Se mide en bits, nunca es negativa y vale lo mismo si se cambian los papeles: lo que $X$ enseña de $Y$ es lo que $Y$ enseña de $X$. Es cero solo si son independientes. Con ella se define cuánto cabe en un cable con ruido, y también qué quiere decir que un cifrado no deje escapar nada."
+ },
+ "la_letra_que_sigue.juego_shannon": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "5c82a56a4ddb",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Shannon midió la entropía del inglés con un juego. Se tapa un texto y alguien adivina la letra siguiente, probando hasta acertar; se apunta cuántos intentos ha necesitado en cada una. Esa lista de números contiene lo mismo que el texto: otra persona idéntica podría reconstruirlo con ella. Como la lista está llena de unos, su entropía es pequeña y fácil de calcular, y es una cota de la del idioma. Es una manera de medir un idioma usando como instrumento a quien lo habla."
+ },
+ "la_letra_que_sigue.prediccion_contexto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "ee97841ca516",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un modelo que cuenta qué letra sigue a cada grupo de $k$ parece mejorar siempre al aumentar $k$. Es un espejismo: con grupos largos, casi todos han salido una sola vez, y el modelo se limita a recordar el texto con que aprendió. Si se mide con un texto nuevo, la mejora se detiene pronto y luego empeora. La regla vale para cualquier modelo que aprenda de datos: se evalúa con algo que no haya visto. La medida que se usa es la entropía cruzada, los bits por letra que costaría el texto nuevo."
+ },
+ "la_letra_que_sigue.redundancia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "98b0561354b8",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La redundancia de un idioma es la parte de un texto que sobra: lo que se ahorraría si se escribiera con el mejor código posible. Se calcula comparando la entropía por letra con la que tendrían letras sorteadas, $\\log_2 27$. Por ella se entiende un texto al que le faltan letras, y por ella se puede comprimir. También ayuda a quien quiere romper un cifrado, porque permite reconocer cuándo ha acertado. Un idioma sin redundancia no se podría corregir, ni adivinar, ni usar para hacer crucigramas."
+ },
+ "la_letra_que_sigue.regla_cadena": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "82f533e956f0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La duda sobre dos cosas a la vez se puede contar en orden: primero la de una, y luego la que queda sobre la otra cuando ya se sabe la primera. En fórmulas, $H(X, Y) = H(X) + H(Y \\mid X)$. Se puede empezar por cualquiera de las dos, y se puede alargar a muchas, una detrás de otra. Es la forma corriente de calcular la entropía de un texto letra a letra, y la herramienta con la que se demuestra cuánto cuesta un secreto perfecto."
+ },
+ "lo_que_no_se_puede_encoger.aep": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f108995a71fd",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Cuando se juntan muchos símbolos de una fuente, la sorpresa por símbolo es una media de muchas cantidades independientes, y por la ley de los grandes números se acerca a la entropía $H$. Dicho de otro modo: casi todos los mensajes que de verdad salen tienen una probabilidad parecida, cercana a $2^{-nH}$. No quiere decir que sean los más probables, sino que son los que aparecen. Una moneda trucada casi nunca da todo caras, aunque sea su resultado más probable."
+ },
+ "lo_que_no_se_puede_encoger.codificacion_fuente": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f108995a71fd",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Es el primer teorema de Shannon. Con mensajes largos, bastan algo más de $H$ bits por símbolo para guardarlos con un riesgo de error tan pequeño como se quiera: se numeran los típicos. Y con menos de $H$ no se puede: los que caben en la lista tienen, entre todos, una probabilidad que se va a cero. La frontera es exacta y no depende del ingenio de quien programa. Tampoco dice cómo hacerlo deprisa: eso es otro problema."
+ },
+ "lo_que_no_se_puede_encoger.imposible_comprimir_todo": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "731baca77b1d",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "No puede existir un programa que haga más pequeños todos los ficheros y permita recuperarlos. Hay $2^n$ ficheros de $n$ bits, y solo $2^n - 1$ más cortos: si todos encogieran, dos distintos acabarían en el mismo, y no se sabría cuál era. Quien acorta algunos alarga otros. Además, muy pocos pueden encoger mucho: menos de uno de cada quinientos baja en diez bits. Los compresores funcionan porque los ficheros que usamos no son unos cualesquiera, sino muy especiales."
+ },
+ "lo_que_no_se_puede_encoger.lempel_ziv": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "b6fd436f1977",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El método de Lempel y Ziv comprime sin saber nada de lo que va a leer. Va partiendo el texto en trozos, cada uno igual a uno anterior más una letra, y escribe solo el número de aquel trozo y la letra nueva. Los trozos se alargan solos en lo que se repite. Con textos cortos sale perdiendo, porque aún no ha aprendido, pero con textos cada vez más largos llega a la entropía por letra de casi cualquier fuente. Es la base de muchos compresores que se usan cada día."
+ },
+ "lo_que_no_se_puede_encoger.mensajes_tipicos": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f108995a71fd",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un mensaje es típico si su probabilidad está cerca de $2^{-nH}$. Hay dos cosas importantes de ellos: juntos tienen casi toda la probabilidad, y son muy pocos, unos $2^{nH}$ de los $2^{n \\log_2 k}$ que se pueden escribir. El resto existe sobre el papel, pero no sale nunca. Por eso se puede comprimir: basta con numerar los típicos. La misma idea sirve para el ruido de un cable, porque también los errores que ocurren son casi siempre de un grupo pequeño."
+ },
+ "mas_alla_de_los_secretos.candados_ruido": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "1aaee0a4f364",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Resolver un sistema de ecuaciones lineales es fácil. Si a cada resultado se le suma un pequeño error, nadie sabe hacerlo cuando hay muchas incógnitas, ni siquiera con un ordenador cuántico. Oded Regev hizo con eso un candado: se publican ecuaciones torcidas, y para cerrar un bit se suman unas cuantas y se añade la mitad del rango si el bit es uno. Quien conoce la solución quita lo que sobra y ve si queda cerca de cero o cerca de la mitad. De esta familia son los que ya están sustituyendo a RSA."
+ },
+ "mas_alla_de_los_secretos.curva_eliptica": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a0aeba0a25c8",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Los puntos de una curva de la forma $y^2 = x^3 + ax + b$ se pueden sumar: se traza la recta que une dos, corta a la curva en un tercero, y se toma su simétrico. Con las coordenadas como restos de un primo hay un número finito de puntos. Sumar muchas veces el mismo es rápido, y averiguar cuántas veces se ha sumado, no. Sirve para lo mismo que las potencias con restos, pero sin sus atajos: con las curvas bien elegidas bastan $256$ bits, en vez de tres mil."
+ },
+ "mas_alla_de_los_secretos.orden_y_factores": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f7b10c3cd87b1aaee0a4f364f08736e40dad",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si se conoce cada cuánto se repiten las potencias de un número $a$ con restos de $n$, y ese orden $r$ es par, el producto $(a^{r/2} - 1)(a^{r/2} + 1)$ es múltiplo de $n$, y a menudo cada paréntesis se lleva un factor. Encontrar $r$ paso a paso cuesta demasiado. Peter Shor descubrió en 1994 que un ordenador cuántico lo haría deprisa, y con él se separarían los números en los que se apoya RSA. Ninguno de los que hay puede hacerlo con números de verdad."
+ },
+ "mas_alla_de_los_secretos.programa_mas_corto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c3f9cafa43a8",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La entropía mide fuentes, no mensajes sueltos. Para un mensaje concreto se puede tomar la longitud del programa más corto que lo escribe. Las cifras de $\\pi$ parecen sorteadas y un compresor no puede con ellas, pero las escribe un programa de una línea: dicen muy poco. Un mensaje sorteado, casi con seguridad, no tiene un programa más corto que él mismo. Es una definición precisa de lo que es ser azaroso. El inconveniente es que no hay ningún programa que calcule esa longitud para todos los mensajes."
+ },
+ "ponerse_de_acuerdo_a_gritos.diffie_hellman": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "11a0832b8ffe",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Dos personas acuerdan una clave delante de quien las escucha. Cada una sortea un número y lo guarda, y dice en voz alta la potencia de $g$ con ese exponente. Luego eleva lo que ha oído a su propio número. Las dos llegan a $g^{ab}$, porque el orden de los exponentes da igual. Quien escucha tiene las dos potencias, y para llegar a la clave tendría que deshacer una. No garantiza con quién se habla. Se usa cada vez que se abre una página segura."
+ },
+ "ponerse_de_acuerdo_a_gritos.elevar_deprisa": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "11a0832b8ffe",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para calcular $g^x$ con restos no hace falta multiplicar $x$ veces. Se eleva al cuadrado una y otra vez, y se multiplican los cuadrados que corresponden a los unos de $x$ escrito en base dos. Son unos $2\\log_2 x$ productos: con un exponente de seiscientas cifras, unos cuatro mil. Tomando el resto en cada paso los números no crecen. Es la mitad fácil de casi toda la criptografía de clave pública: ir es rápido, y volver, no."
+ },
+ "ponerse_de_acuerdo_a_gritos.fermat_pequeno": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "265838f710dc",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si $p$ es primo y $a$ no es múltiplo de $p$, $a^{p-1}$ deja resto $1$ al dividir entre $p$. La demostración multiplica todos los restos por $a$: salen los mismos, en otro orden, y el producto no cambia. Quiere decir que los exponentes también dan vueltas, y que se pueden cambiar por su resto entre $p - 1$. De ahí sale que un candado RSA se abra, y también una prueba rápida para saber que un número no es primo."
+ },
+ "ponerse_de_acuerdo_a_gritos.logaritmo_discreto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "11a0832b8ffe",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Dados $g$ y $g^x$ con restos de un primo, encontrar $x$. Con los números de siempre es un logaritmo y se calcula sin problema; con restos, los valores saltan sin orden y no hay de dónde agarrarse. Probar cuesta tantos pasos como el orden de $g$, y se puede bajar a la raíz cuadrada. Se conocen métodos mejores, pero ninguno rápido, y tampoco se ha demostrado que no lo haya. En esa dificultad se apoyan el acuerdo de Diffie y Hellman y muchas firmas."
+ },
+ "ponerse_de_acuerdo_a_gritos.orden_elemento": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "265838f710dc",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El orden de $g$ con restos de $p$ es el menor exponente positivo que lo devuelve a $1$. Las potencias de $g$ toman tantos valores distintos como diga su orden, y luego se repiten. Siempre divide a $p - 1$. En criptografía se busca que sea enorme, porque si $g$ da pocos valores se pueden probar todos, y que sea primo, para que no se pueda averiguar el exponente a trozos. Con un primo de la forma $2q + 1$, siendo $q$ primo, el $4$ tiene orden $q$."
+ },
+ "ponerse_de_acuerdo_a_gritos.paso_salto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "5dc113c73708",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para encontrar $x$ en $g^x$ sin probar todos los valores, se escribe $x = im + j$, con $m$ cercano a la raíz del orden. Se apuntan los $m$ primeros valores de $g^j$, que son los pasos pequeños. Después, desde el número dado, se dan saltos de $m$ hacia atrás hasta caer en uno apuntado. En vez de un billón de pruebas bastan un par de millones, a cambio de memoria. Doblar las cifras del primo lo compensa. Con curvas elípticas bien elegidas no se conoce nada esencialmente mejor."
+ },
+ "ponerse_de_acuerdo_a_gritos.persona_en_medio": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "fa7c830f03e9",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El acuerdo a gritos protege de quien escucha, no de quien puede cambiar lo que se dice. Si Eva corta el cable, responde a Ana como si fuera Bruno y a Bruno como si fuera Ana. Acaba con una clave con cada uno, descifra lo que llega, lo lee, lo vuelve a cifrar y lo pasa. Nadie nota nada. Las cuentas están bien; lo que falta es saber con quién se habla. Se arregla firmando los mensajes del acuerdo con una clave que la otra persona ya conozca."
+ },
+ "que_hagan_falta_tres.reparto_perfecto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f6441beee15d",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En el reparto de Shamir, quien tiene una parte menos de las necesarias sigue exactamente como estaba. Para cada secreto posible hay un polinomio, y solo uno, que pasa por las partes conocidas y por ese secreto en el cero. Como los coeficientes se sortean, todos son igual de probables. No es que falte poco: no se sabe nada, ni con todos los ordenadores del mundo. Hace falta que los coeficientes se sorteen entre todos los restos: si se evita el cero, cada parte ya descarta un secreto."
+ },
+ "que_hagan_falta_tres.reparto_shamir": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "f6441beee15d",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para que hagan falta $k$ personas de $n$, se sortea un polinomio de grado menor que $k$ cuyo valor en cero es el secreto, y se da a cada una su valor en otro punto. Con $k$ valores cualesquiera se reconstruye el polinomio y se lee el secreto; con menos, no se sabe nada. Las cuentas se hacen con restos de un primo mayor que el secreto y que el número de personas. Lo publicó Adi Shamir en 1979, en dos páginas. Se usa para que ninguna persona ni ningún servidor tenga la clave entera."
+ },
+ "que_hagan_falta_tres.sumar_partes": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "190260bafee7",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si dos secretos se han repartido con polinomios, cada persona puede sumar sus dos partes, y las sumas son un reparto de la suma de los secretos. Nadie ha tenido que destapar ninguno. Así, varias personas pueden averiguar su sueldo medio sin decir el de nadie, o contar votos sin que las urnas los vean. Multiplicar también se puede, con más trabajo, y con sumas y productos se calcula cualquier cosa. Es la puerta de una rama entera: calcular entre personas que no se fían."
+ },
+ "que_hagan_falta_tres.tamano_partes": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "98344c2bc02b",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "¿Se podrían repartir partes más pequeñas que el secreto? No, si se quiere que con una menos no se sepa nada y con las justas se sepa todo. Al añadir la última parte, la duda sobre el secreto pasa de entera a cero, y esa diferencia tiene que venir de la parte: no puede contar más de lo que ella misma tiene. Así que cada una tiene al menos la entropía del secreto. En el reparto de Shamir ocupa justo eso, y no se puede ahorrar más."
+ },
+ "un_candado_abierto.bezout": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "ba75eb808fce",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El máximo común divisor de $a$ y $b$ se puede escribir como $ax + by$, con $x$ e $y$ enteros. Los da el algoritmo de Euclides si se guardan las cuentas. Cuando $a$ y $b$ no comparten divisores, $ax + by = 1$, y eso quiere decir que $x$ es el inverso de $a$ con restos de $b$. Es la forma rápida de dividir con restos, incluso con números de cientos de cifras, y la que calcula la llave privada de RSA a partir de la pública."
+ },
+ "un_candado_abierto.clave_publica": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "7f94d69fbd3c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Hasta 1976 se daba por hecho que quien sabe cifrar sabe descifrar. Con clave pública son dos cosas distintas: hay una llave que se publica, con la que cualquiera cierra, y otra que se guarda, la única que abre. Para que funcione hace falta una cuenta fácil de hacer y difícil de deshacer, salvo que se conozca un dato. No hay que repartirse claves en secreto. Como es lenta, en la práctica se usa para acordar o mandar una clave, y lo demás se cifra con un método rápido."
+ },
+ "un_candado_abierto.factorizar": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "7113399e334d",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Multiplicar dos primos de trescientas cifras es cosa de un instante. Recuperarlos a partir del producto no se sabe hacer en un tiempo razonable. Probar divisores cuesta tantos pasos como el menor de los dos; hay métodos mucho mejores, y con ellos se han separado números de doscientas cincuenta cifras tras miles de años de procesador. Quien lo haga abre el candado RSA. Nadie ha demostrado que sea difícil, y un ordenador cuántico grande lo haría deprisa."
+ },
+ "un_candado_abierto.fermat_factores": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c072fc0dbec1",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un producto de dos impares se puede escribir como diferencia de dos cuadrados, $n = a^2 - b^2$, donde $a$ es la media de los dos factores. El método de Fermat prueba valores de $a$ desde la raíz de $n$ hasta que $a^2 - n$ sea un cuadrado. Si los factores se parecen, su media está muy cerca de la raíz y se acaba enseguida, aunque tengan cien cifras. Si no se parecen, es peor que probar divisores. Por eso los primos de un candado se eligen por separado."
+ },
+ "un_candado_abierto.rho_pollard": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c072fc0dbec1",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se genera una lista de números con una regla sencilla, $x \\to x^2 + 1$, con restos de $n$. Mirada con restos de un factor $p$ que no se conoce, se repite hacia los $\\sqrt p$ pasos, por lo mismo que dos personas de un grupo comparten cumpleaños. Cuando dos valores coinciden con restos de $p$, el máximo común divisor de su diferencia y $n$ descubre el factor. Dos recorridos a distinta velocidad evitan guardar la lista. Separa números de veinte cifras en un momento."
+ },
+ "un_candado_abierto.rsa": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "ba75eb808fce",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Se eligen dos primos $p$ y $q$ y se publica su producto $n$ y un exponente $e$. Cifrar es elevar a $e$ con restos de $n$. Descifrar es elevar a otro exponente $d$, que se calcula con $(p-1)(q-1)$ y que solo conoce quien tiene los primos. Que se vuelva al mensaje es el pequeño teorema de Fermat, aplicado a cada primo. Tal cual no se debe usar: el mismo mensaje da siempre el mismo cifrado. En la práctica se le añade un relleno sorteado."
+ },
+ "un_secreto_perfecto.cuaderno": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "9723d609ce44",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "El cuaderno de un solo uso es una lista de números sorteados, tan larga como el mensaje. Se suma letra a letra para cifrar, y se resta para descifrar. Hay tres condiciones, y las tres son necesarias: que los números se sorteen de verdad, que haya tantos como letras y que no se vuelvan a usar. Con ellas nadie puede romperlo. El inconveniente es práctico: las dos personas tienen que haberse repartido antes, en secreto, tantos números como letras vayan a escribirse."
+ },
+ "un_secreto_perfecto.cuaderno_perfecto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "9723d609ce44",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Dado un mensaje cifrado con un cuaderno de un solo uso, para cada mensaje posible de esa longitud hay exactamente un cuaderno que lo convierte en lo que se ve. Como todos los cuadernos son igual de probables, el cifrado aparece con la misma probabilidad sea cual sea el mensaje. Con la regla de Bayes, verlo no cambia nada: el secreto es perfecto. La demostración no usa nada del idioma ni de quien ataca. Probar todas las claves da todos los mensajes, y ninguno destaca."
+ },
+ "un_secreto_perfecto.maleable": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "0f30c0c0fb72",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Que nadie pueda leer un mensaje no impide que alguien lo cambie. En un cuaderno de un solo uso, sumar uno a una letra del cifrado suma uno a la misma letra del mensaje. Si Eva sabe en qué lugar va una cantidad, puede modificarla sin saber cuánto vale, y Bruno no lo notará. El secreto y la garantía de que nadie ha tocado el mensaje son dos cosas distintas, y hay que pedirlas por separado. Lo segundo se consigue con huellas y firmas."
+ },
+ "un_secreto_perfecto.precio_secreto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e8c377500ac0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Shannon demostró que el secreto perfecto no puede salir barato: la clave tiene que tener al menos tanta entropía como el mensaje. Si el cifrado no quita ninguna duda sobre el mensaje, y al conocer la clave desaparecen todas, esa duda tenía que estar en la clave. También tiene que haber tantas claves como mensajes posibles. No es que falte ingenio para encontrar un truco: no lo hay. Por eso todo cifrado con claves cortas es, en principio, rompible, y su seguridad depende de que hacerlo cueste demasiado."
+ },
+ "un_secreto_perfecto.reuso_cuaderno": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "74ef9a24bb7c",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si dos mensajes se cifran con el mismo cuaderno, basta restar los dos cifrados para que el cuaderno desaparezca. Queda la diferencia de dos textos con sentido, y eso no es ruido. Suponiendo que en uno aparece una palabra y deslizándola por todos los lugares, se mira cuándo lo que saldría en el otro suena a idioma. Cada acierto en uno descubre un trozo del otro, y tirando del hilo se leen los dos. Así se leyeron mensajes soviéticos de los años cuarenta."
+ },
+ "un_secreto_perfecto.secreto_perfecto": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "9723d609ce44",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un cifrado es perfecto si verlo no cambia nada de lo que se creía sobre el mensaje. En fórmulas, la probabilidad de cada mensaje es la misma antes y después de ver lo cifrado: el mensaje y el cifrado son independientes, y la información mutua entre los dos es cero. No se dice que descifrar sea difícil, sino que lo que se ve no contiene nada. No depende de los ordenadores que tenga Eva ni de los que se inventen. Es lo máximo que se puede pedir."
+ },
+ "una_mancha_en_el_codigo.berlekamp_welch": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "b651e0fd21f8",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En un código de Reed y Solomon con errores, probar todos los grupos de puntos es imposible. El método de Berlekamp y Welch supone que existe un polinomio que se anula justo en los puntos falsos. No se conoce, pero al multiplicar por él la igualdad vale en todos los puntos, buenos y malos. Las condiciones que resultan son ecuaciones lineales corrientes. Se resuelven, se divide un polinomio entre otro, y aparece el mensaje. Si hay demasiados errores, casi siempre se nota, porque la división no sale exacta."
+ },
+ "una_mancha_en_el_codigo.ceros_polinomio": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a3ea6c363764",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un polinomio de grado $g$ que no sea cero se anula en $g$ puntos como mucho. Cada cero permite sacar un factor $x - r$ y baja el grado en uno. Vale en los números de siempre y con restos de un primo, pero no con los de un número compuesto: con restos de $8$, $x^2 - 1$ tiene cuatro ceros. De este hecho tan simple sale que dos polinomios cortos distintos coinciden en pocos sitios, y de ahí, los códigos de los QR y el reparto de secretos."
+ },
+ "una_mancha_en_el_codigo.cota_singleton": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c026bfcda02f",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En un código de $n$ símbolos que guarda $k$ datos, siempre hay dos palabras que se diferencian en $n - k + 1$ lugares o menos. La razón es que, tapando todos los símbolos menos $k - 1$, no quedan bastantes combinaciones para distinguir todos los mensajes, y dos coinciden en lo que se ve. El código de Reed y Solomon llega exactamente a esa distancia, así que no se puede mejorar sin gastar más símbolos. A cambio, necesita símbolos con muchos valores posibles."
+ },
+ "una_mancha_en_el_codigo.cuerpo_finito": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "fb3f87dadba4",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un cuerpo es un sitio donde se suma, se resta, se multiplica y se divide con las reglas de siempre. Los restos de un primo $p$ forman uno que tiene solo $p$ elementos: cada número que no es cero tiene un inverso, porque multiplicar por él desordena los restos sin repetir ninguno. Con los restos de un número compuesto no pasa. Las cuentas son exactas y los números no crecen, así que es ideal para códigos y para cifrar. También hay un cuerpo con $256$ elementos, uno por byte."
+ },
+ "una_mancha_en_el_codigo.interpolacion": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a3ea6c363764",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Por dos puntos pasa una recta y solo una; por tres, una parábola. En general, por $k$ puntos con las $x$ distintas pasa un único polinomio de grado menor que $k$. La fórmula de Lagrange lo construye sumando, para cada punto, un polinomio que vale lo que debe en él y cero en los demás. Que no haya dos se debe a que su diferencia tendría demasiados ceros. Con menos puntos no se sabe nada; con más, los que sobran sirven para comprobar."
+ },
+ "una_mancha_en_el_codigo.reed_solomon": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "c026bfcda02f",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Los datos se toman como coeficientes de un polinomio, y se mandan sus valores en más puntos de los que hacen falta. Si hay $k$ datos y se mandan $n$ valores, con $k$ cualesquiera se recupera todo: se pueden perder $n - k$. Si llegan valores falsos y no se sabe cuáles, se arregla la mitad. Un borrado cuesta uno de más, y un error, dos. Los usan los códigos QR, los discos y las sondas espaciales. Por eso un QR con una esquina rota se lee igual."
+ },
+ "una_maquina_de_fabricar_claves.ataque_correlacion": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "29e64df99e18",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Para que un registro no se adivine se puede mezclar con otros de forma que no sea una suma. La complejidad lineal sube mucho, pero puede quedar otra rendija. Si la mezcla coincide con uno de los registros tres de cada cuatro veces, se prueban solo las semillas de ese y se queda la que más coincide; luego se hace lo mismo con los demás. En vez de multiplicar, el trabajo se suma. Es el mismo fallo que el de la clave que se repite: se nota que se ha acertado una parte."
+ },
+ "una_maquina_de_fabricar_claves.bastan_2l": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e814ee21f569",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si dos registros de longitud $L$ coinciden en $2L$ bits seguidos, coinciden para siempre. Por eso, quien vea $2L$ bits de la lista no necesita el registro original: cualquiera de esa longitud que los explique da también los siguientes. Encontrarlo es resolver un sistema de ecuaciones, o usar el método de Berlekamp y Massey, que lo va corrigiendo bit a bit. Con un registro de veinte, basta conocer ocho letras del mensaje para leer el resto. La demostración intercambia el orden de dos sumas, y por eso falla si se hace algo que no sea sumar."
+ },
+ "una_maquina_de_fabricar_claves.complejidad_lineal": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "e814ee21f569",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La complejidad lineal de una lista de bits es la longitud del registro más corto que la fabrica. Es una medida de lo poco que se podría guardar en vez de la lista. Una lista sorteada de $n$ bits la tiene alrededor de $\\frac n2$, y una de un millón hecha con un registro de veinte la tiene de veinte. Si es pequeña, la lista se puede adivinar. Pero que sea grande no basta para que sea segura: solo descarta una manera de atacarla."
+ },
+ "una_maquina_de_fabricar_claves.periodo_registro": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "fc59b1637ddf",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Lo que hará un registro depende solo de sus $L$ bits, y hay $2^L$ estados posibles. El de todo ceros no sale de sí mismo, así que la lista se repite, como mucho, cada $2^L - 1$ bits. Cuando alcanza ese máximo pasa una vez por cada estado, y por eso en una vuelta aparecen todos los grupos de bits con la misma frecuencia, casi exactamente. Eso explica que pase las pruebas que se le hacen a una moneda. No dice nada de si se puede adivinar."
+ },
+ "una_maquina_de_fabricar_claves.pseudoaleatorio": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a15fdfc6a6c0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un generador pseudoaleatorio estira una clave corta en una lista larga que ningún programa rápido distingue de una sorteada con una ventaja apreciable. No basta con pasar unas cuantas pruebas: tiene que superar todas, también las que no se le han ocurrido a nadie. Con uno así se puede fabricar un cuaderno a partir de una clave corta. No se ha demostrado que existan, y hacerlo sería demostrar algo más difícil que P distinto de NP. Los que se usan han resistido décadas de intentos."
+ },
+ "una_maquina_de_fabricar_claves.reduccion_seguridad": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "a15fdfc6a6c0",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "En criptografía casi nunca se demuestra que algo es seguro sin más. Se demuestra que quien lo rompiera podría hacer otra cosa que se cree imposible. Se supone que existe un programa que rompe el cifrado y se usa como pieza para construir otro que resuelve el problema difícil. Si nadie sabe resolverlo, nadie sabe romper el cifrado. Así se pasa de confiar en cada método a confiar en unos pocos problemas muy estudiados. La garantía vale lo que valga el problema de partida."
+ },
+ "una_maquina_de_fabricar_claves.registro": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "fc59b1637ddf",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Un registro con realimentación guarda unos pocos bits. En cada paso saca uno y mete otro, que es la suma sin llevar de algunos de los que tiene. Con esa regla tan simple y una semilla de veinte bits se fabrica una lista de más de un millón sin que se repita, que además parece echada a cara o cruz. Es barato y rápido, y se usa en señales, en pruebas de circuitos y en la posición por satélite. Para guardar secretos no vale, porque se adivina."
+ },
+ "veinte_preguntas.agrupar": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "2524db2596f5",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si primero se averigua en qué grupo está una cosa y luego cuál es dentro del grupo, la duda total se reparte: la entropía entera es la de los grupos más la media de lo que queda en cada uno. No se gana ni se pierde nada por hacerlo en dos pasos. De ahí se deduce qué pregunta conviene: la que parta la probabilidad en dos mitades lo más parecidas que se pueda, porque es la que más duda quita de una vez. Contar cosas no basta; hay que contar su peso."
+ },
+ "veinte_preguntas.divergencia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "9ae2e4088462",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La divergencia de $p$ respecto a $q$ es lo que se paga de más por organizarse según $q$ cuando las cosas ocurren según $p$: $\\sum p_i \\log_2 \\frac{p_i}{q_i}$, en bits. Nunca es negativa, y vale cero solo si las dos coinciden. No es una distancia corriente, porque no es la misma en los dos sentidos: no cuesta igual creer que una moneda justa está trucada que creer justa una trucada. Se usa para comparar un modelo con los datos y también para entrenarlo."
+ },
+ "veinte_preguntas.entropia": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "4cf91e717e02",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "La entropía de una fuente es la sorpresa media de lo que sale de ella: $H = \\sum p_i \\log_2 \\frac{1}{p_i}$. Vale cero si siempre sale lo mismo, y lo máximo, $\\log_2 n$, si las $n$ posibilidades son igual de probables. Se puede leer de otra manera, más útil: son las preguntas de sí o no que hacen falta, de media, para averiguar qué ha salido. No depende de cómo se llamen las cosas, solo de sus probabilidades. Es a la vez el límite de lo que se puede comprimir y la medida de cuánto ignora quien escucha."
+ },
+ "veinte_preguntas.gibbs": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "010aaf6f2a49",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Si algo ocurre con probabilidades $p_i$ y alguien cree que son otras, $q_i$, la sorpresa media que se lleva es $\\sum p_i \\log_2 \\frac{1}{q_i}$. El lema de Gibbs dice que nunca es menor que la entropía, y que solo la iguala quien cree las verdaderas. Se demuestra en una línea con la desigualdad $\\ln x \\le x - 1$. De ahí salen casi todos los resultados de la primera parte: que nadie puede preguntar menos, que ningún código baja de la entropía y que saber nunca estorba."
+ },
+ "veinte_preguntas.minimo_preguntas": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "5298eafd7621",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Quien adivina con preguntas de sí o no sigue un árbol: cada respuesta lleva a una rama, y cada cosa está al final de un camino. El número medio de preguntas es la longitud media de esos caminos. El teorema dice que no puede bajar de la entropía, se pregunte lo que se pregunte. La demostración deja caer una moneda por el árbol: así cada hoja recibe una probabilidad, y el lema de Gibbs compara esas probabilidades con las verdaderas. Se llega justo a la entropía cuando todas las probabilidades son mitades de mitades."
+ },
+ "veinte_preguntas.sorpresa": {
+  "fecha": "2026-12-26 01:23",
+  "huella": "4cf91e717e02",
+  "modelo": "claude-opus-5-6",
+  "revisado": true,
+  "texto": "Enterarse de algo que ya se esperaba no enseña casi nada; enterarse de algo raro, mucho. La sorpresa pone un número a eso: si algo tenía probabilidad $p$, saber que ha ocurrido vale $\\log_2 \\frac1p$ bits. Una moneda da un bit, y una carta de una baraja de $32$, cinco. Con esta medida, lo que enseñan dos cosas independientes se suma, porque el logaritmo convierte los productos en sumas. Es la pieza con la que se construye todo lo demás."
+ }
+}

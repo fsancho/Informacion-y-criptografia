@@ -1,0 +1,141 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Más allá de los secretos
+
+Cuatro historias que se apoyan en el libro y siguen un poco más. Aquí se cuentan sin demostraciones: cuando algo es un teorema, se dice de quién.
+
+## El programa más corto
+
+La entropía mide **fuentes**: cuánto dicen, de media, los mensajes que salen de un sitio. ¿Y un mensaje concreto? En los años sesenta, Andréi Kolmogórov, Ray Solomonoff y Gregory Chaitin, cada uno por su lado, propusieron medirlo por la longitud del **programa más corto** que lo escribe [@li2019].
+
+!!!code: Pruébalo: tres mensajes de mil cifras
+   ~~~~ Julia live
+   using Random
+   include("Compresor.jl")
+   setprecision(4000)
+   de_pi = string(BigFloat(π))[3:1002]
+   repite = "31415"^200
+   sorteo = join(rand(MersenneTwister(1), 0:9, 1000))
+   for (nombre, t) in (("31415 repetido", repite), ("cifras de pi", de_pi),
+                       ("sorteadas", sorteo))
+       println(rpad(nombre, 16), t[1:20], "…  en trozos: ",
+               length(trocear(t)))
+   end
+   ~~~~
+
+El compresor ve la repetición, pero para él las cifras de $\pi$ son tan malas como las sorteadas. Y sin embargo el programa que las escribe cabe en una línea: está ahí arriba. Las sorteadas parecen no tener ninguno, y también lo tienen: las ha escrito otra línea, con la semilla $1$. Si hubieran salido de un dado, casi con seguridad no habría ninguno bastante más corto que copiarlas.
+
+Es una definición preciosa: dice qué es que **un** mensaje sea azaroso. Tiene un inconveniente. No se puede calcular: no hay programa que diga, para cualquier mensaje, cuál es la longitud del más corto. Se demuestra con una versión de la paradoja «el menor número que no se puede describir con menos de veinte palabras».
+
+## Sumar puntos de una curva
+
+En [Ponerse de acuerdo a gritos](../Ponerse_de_Acuerdo_a_Gritos/index.html) solo hacía falta un sitio donde repetir una operación fuera fácil, y deshacerlo, difícil. En los años ochenta, Neal Koblitz y Victor Miller propusieron usar los puntos de una curva, $y^2 = x^3 + ax + b$ [@koblitz1987]. Para sumar dos puntos se traza la recta que los une: corta a la curva en un tercero, y se toma su simétrico. Si es el mismo punto dos veces, la recta es la tangente. Si la recta es vertical, el resultado es un punto añadido, que hace de cero. Y las cuentas, con restos de un primo.
+
+!!!code: Pruébalo: el acuerdo, en una curva
+   ~~~~ Julia live
+   const P, A = 10_007, 2                       # y² = x³ + 2x + b
+   function mas(u, v)                           # nothing hace de cero
+       u === nothing && return v
+       v === nothing && return u
+       (x1, y1), (x2, y2) = u, v
+       x1 == x2 && mod(y1 + y2, P) == 0 && return nothing
+       m = u == v ? (3x1^2 + A) * invmod(2y1, P) :
+                    (y2 - y1) * invmod(mod(x2 - x1, P), P)
+       m = mod(m, P)
+       x = mod(m^2 - x1 - x2, P)
+       return (x, mod(m * (x1 - x) - y1, P))
+   end
+   function veces(k, u)                         # u + u + … , k veces
+       total = nothing
+       while k > 0
+           isodd(k) && (total = mas(total, u))
+           u = mas(u, u)
+           k >>= 1
+       end
+       return total
+   end
+   G = (3, 6)                                   # b = 36 − 27 − 6 = 3
+   a, b = 1234, 4321
+   println("Ana dice ", veces(a, G), "; Bruno dice ", veces(b, G))
+   println("los dos llegan a ", veces(a, veces(b, G)), " y ",
+           veces(b, veces(a, G)))
+   ~~~~
+
+El argumento es el mismo, letra por letra, cambiando «elevar» por «sumar muchas veces». La diferencia está en los atajos. Con restos hay métodos que aprovechan que un número se descompone en primos. Los puntos de una curva no se descomponen en nada, y con las curvas bien elegidas no se conoce nada mejor que ir a saltos. Por eso bastan $256$ bits, en vez de tres mil.
+
+## El ordenador que lo cambiaría todo
+
+Un ordenador cuántico no es uno más rápido. Es uno que hace muy bien **unas pocas** cosas, y una de ellas es encontrar cada cuánto se repite una lista. Con eso basta. Si se sabe el orden $r$ de un número $a$ con restos de $n$, y $r$ es par, entonces $(a^{r/2} - 1)(a^{r/2} + 1)$ es múltiplo de $n$, y con suerte cada paréntesis se lleva un factor.
+
+!!!code: Pruébalo: separar un número por sus vueltas
+   Lo hacemos a mano, contando el orden paso a paso. Ahí está el trabajo que un ordenador cuántico se ahorraría.
+
+   ~~~~ Julia live
+   include("Acuerdo.jl")
+   n = 1009 * 2003
+   for a in (2, 3, 5)
+       r = orden(a, n)
+       isodd(r) && (println("con ", a, ", orden impar: otro"); continue)
+       d = gcd(potencia(a, r ÷ 2, n) - 1, n)
+       println("con ", a, ", orden ", r, ": sale el factor ", d)
+   end
+   ~~~~
+
+Es el método de Peter Shor [@shor1997]. Los ordenadores cuánticos de hoy no pueden con números de verdad, y no se sabe cuándo podrán. Pero un mensaje grabado hoy se podrá leer ese día, y por eso ya se están cambiando los candados.
+
+### Candados con ruido
+
+Los que los sustituyen se apoyan en otra cuenta. Resolver un sistema de ecuaciones lineales es fácil, también con restos. Pero si, con restos y con cientos de incógnitas, a cada resultado se le suma un **pequeño error**, nadie sabe hacerlo deprisa, ni con un ordenador cuántico. (Sin restos sí se puede: los errores se compensan.) Es la idea de Oded Regev [@regev2009].
+
+!!!code: Pruébalo: cerrar un bit con ecuaciones torcidas
+   ~~~~ Julia live
+   azar = MersenneTwister(1)
+   q, n, m = 3329, 12, 60
+   secreto = rand(azar, 0:q-1, n)
+   M = rand(azar, 0:q-1, m, n)
+   y = mod.(M * secreto .+ rand(azar, -4:4, m), q)     # se publican M e y
+   function cerrar_bit(bit)
+       cuales = rand(azar, Bool, m)            # se suman unas cuantas
+       return mod.(vec(sum(M[cuales, :]; dims = 1)), q),
+              mod(sum(y[cuales]) + bit * (q ÷ 2), q)
+   end
+   function abrir_bit((fila, v))
+       resto = mod(v - sum(fila .* secreto), q)   # cerca de 0, o de q/2
+       return Int(q ÷ 4 < resto < 3q ÷ 4)
+   end
+   bits = [1, 0, 1, 1, 0, 0, 1, 0]
+   println(bits, " → ", [abrir_bit(cerrar_bit(b)) for b in bits])
+   ~~~~
+
+Doce incógnitas son de juguete; las de verdad son cientos. El ruido, que en la segunda parte era el enemigo, es aquí lo que guarda el secreto.
+
+### Claves que avisan
+
+La física cuántica también ofrece algo a quien se escribe. Un estado cuántico desconocido no se puede copiar [@wootters1982], y mirarlo lo estropea. Charles Bennett y Gilles Brassard propusieron en 1984 repartir una clave con partículas de luz: si Eva escucha, deja errores, y Ana y Bruno lo notan [@bennett2014]. La clave se usa después como un cuaderno de un solo uso. Funciona, se vende, y necesita aparatos especiales y, casi siempre, una fibra propia. Y sigue haciendo falta saber **con quién** se está hablando.
+
+## Cuando las cuentas están bien
+
+Casi ningún secreto se pierde porque alguien separe un número de seiscientas cifras.
+
+- **El azar.** El sorteo de las claves era predecible, o se repetía.
+- **Lo que se nota desde fuera.** Un programa tarda un poco más cuando un bit de la clave es $1$. El consumo cambia. El tamaño de lo cifrado dice de qué se habla.
+- **Los permisos.** El mensaje va cifrado, pero al otro lado se guarda sin cifrar.
+- **Las personas.** Alguien llama por teléfono y pide la contraseña con mucha educación.
+
+La lección no es que las matemáticas no sirvan. Es que demuestran exactamente lo que dicen, con sus hipótesis: «si la clave se sortea», «si Eva solo escucha». Cada capítulo de este libro rompe alguna. En el mundo, las rompen por ti.
+
+## Lo que no se sabe
+
+- Si separar un número en primos es difícil **de verdad**, o solo no hemos dado con la manera.
+- Si existe alguna función fácil de hacer y difícil de deshacer. Si existe, P es distinto de NP. Al revés no se sabe.
+- Cuántas palabras de $n$ bits caben a distancia $d$ unas de otras. Hay cotas por arriba y por abajo, y entre medias, un hueco [@gilbert1952].
+- Cuál es exactamente la entropía del español. Con textos cada vez más largos y máquinas cada vez mejores, el número sigue bajando.
+
+## Para seguir
+
+{@mackay2003} cuenta juntas la información, los códigos y la inferencia, con muchísimos problemas, y se puede leer gratis. {@cover2005} es la teoría de la información con todo cuidado. Para la criptografía, {@hoffstein2014} si interesan las matemáticas, y {@katz2020} si interesa qué quiere decir exactamente que algo sea seguro. La historia, en {@kahn1996}.
+
+Entre los libros vecinos, *Algoritmos y complejidad* explica qué es que una cuenta sea difícil; *Teoría de la Computabilidad*, qué no se puede calcular; *Probabilidad con simulación*, los cumpleaños y la ley de los grandes números; e *Inteligencia Artificial en Julia* usa la entropía para que una máquina aprenda.
+
+## Referencias
+
+<div class="referencias" data-lecturas="li2019,mackay2003"></div>

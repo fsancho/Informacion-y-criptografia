@@ -1,0 +1,303 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# La clave que se repite
+
+Durante tres siglos hubo un cifrado al que llamaban, en francés, *le chiffre indéchiffrable*: el que no se puede descifrar. Se hace con lápiz y papel, y la clave es una palabra fácil de recordar. Tiene más claves posibles que las que una persona podría probar en toda su vida. Y se rompe en un rato, sin probarlas. En este capítulo lo rompemos, y el arma es la misma con la que comprimíamos: **en un idioma, unas letras salen mucho más que otras**.
+
+## El problema
+
+!!!note: Una carta interceptada
+   Ana y Bruno se escriben cartas cifradas. Han acordado una palabra secreta. Para cifrar, Ana escribe la palabra debajo del mensaje, una y otra vez, y suma cada letra con la de abajo. Eva ha conseguido una carta. Sabe **cómo** se cifra, pero no la palabra. **¿Puede leerla?**
+
+Con una palabra de ocho letras hay $27^8$ claves, unas $280\,000$ millones. A una por segundo, casi nueve mil años.
+
+Que Eva sepa cómo se cifra no es una trampa del problema. El método lo usa mucha gente y acaba sabiéndose. Lo único que se puede mantener en secreto, y cambiar cuando haga falta, es la clave. Es el **principio de Kerckhoffs**, de 1883: un cifrado tiene que resistir aunque se conozca todo menos la clave.
+
+## La idea
+
+:::pieza clave
+
+Arriba hay una barra por cada longitud posible de la clave. Pulsa la que más sobresale entre las primeras, la del $6$. Luego mueve la letra hasta que lo azul encaje con lo gris, y pasa a otra columna. Cuando te canses, *Casar todas*.
+
+!!!observacion: La idea
+   Sumar una letra fija **mueve** las frecuencias, pero no las cambia de forma. Con una clave de seis letras no hay un cifrado complicado: hay **seis muy sencillos**, uno al lado del otro.
+
+## Experimentar
+
+!!!code: Pruébalo: sumar siempre lo mismo
+   Con una clave de una sola letra basta mirar cuál sale más.
+
+   ~~~~ Julia live
+   include("Vigenere.jl")
+   using Plots, Printf
+
+   claro = quijote(3000; desde = 5000)
+   f(t) = [count(==(c), t) / length(t) for c in ABC]
+   figura = bar(f(claro); label = "sin cifrar", alpha = 0.6,
+                xticks = (1:27, ABC), size = (700, 300))
+   bar!(figura, f(cifrar(claro, "D")); label = "con clave D",
+        alpha = 0.6)
+   ~~~~
+
+El perfil es el mismo, corrido tres lugares. ¿Y con una palabra?
+
+!!!code: Pruébalo: sumar una palabra
+   ~~~~ Julia live
+   secreto = cifrar(claro, "MOLINO")
+   println(first(secreto, 60))
+   @printf("la letra que más sale: antes, %.1f %%; ahora, %.1f %%\n",
+           100maximum(f(claro)), 100maximum(f(secreto)))
+   ~~~~
+
+El perfil se ha aplanado: la misma E se convierte unas veces en Q y otras en S. Contar letras ya no sirve. Miremos otra cosa: cuántas veces una letra es **igual** a la que está $d$ lugares más allá.
+
+!!!code: Pruébalo: letras iguales a distancia d
+   ~~~~ Julia live
+   for d in 1:18
+       c = 100coincidencias(secreto, d)
+       @printf("%2d  %4.1f %%  %s\n", d, c, "█"^round(Int, 4c))
+   end
+   ~~~~
+
+A distancias $6$, $12$ y $18$ hay casi el doble de coincidencias. El mensaje cifrado está diciendo la longitud de la clave. ¿Por qué?
+
+## La teoría
+
+### Un número que no cambia al cifrar
+
+!!!def:#indice Índice de coincidencia
+   Si las letras salen con probabilidades $p_0, \dots, p_{26}$, la probabilidad de que dos letras elegidas por separado sean iguales es
+   $$I = \sum_i p_i^2.$$
+
+!!!teorema:#minimo El menor índice
+   $I \ge \frac{1}{27}$, y solo vale $\frac{1}{27}$ si las $27$ letras son igual de probables.
+
+!!!demo: Demostración
+   Midamos cuánto se aparta cada $p_i$ de $\frac{1}{27}$, al cuadrado:
+   $$0 \le \sum_i \left(p_i - \tfrac{1}{27}\right)^2 = \sum_i p_i^2 - \tfrac{2}{27}\sum_i p_i + \tfrac{27}{27^2} = I - \tfrac{1}{27}.$$
+   Solo es cero si todos los sumandos lo son.
+
+Con letras sorteadas, el índice es $0.037$. Con el español del *Quijote*, $0.075$: el doble. Y si a todas las letras se les suma lo mismo, **no cambia**: son los mismos números, en otro orden.
+
+### Dónde coinciden las letras
+
+!!!teorema:#coinciden Las coincidencias delatan la longitud
+   Se cifra un texto cuyas letras tienen probabilidades $p_i$, y tomamos dos letras lejanas, que se puedan tratar como independientes. Si llevan sumada la misma letra de la clave, coinciden con probabilidad $I$. Si llevan letras distintas, que difieren en $s$, con probabilidad
+   $$\sum_i p_i\, p_{i+s} \le I,$$
+   y solo hay igualdad si mover las frecuencias $s$ lugares las deja como estaban.
+
+!!!demo: Demostración
+   Con la misma letra sumada, coinciden cuando coincidían antes: $\sum p_i^2$. Con letras que difieren en $s$, coinciden si las de antes diferían en $s$: $\sum p_i p_{i+s}$. Y como
+   $$0 \le \sum_i (p_i - p_{i+s})^2 = \sum_i p_i^2 + \sum_i p_{i+s}^2 - 2\sum_i p_i p_{i+s} = 2I - 2\sum_i p_i p_{i+s},$$
+   lo segundo no pasa de $I$, y solo lo iguala si $p_i = p_{i+s}$ para todo $i$.
+
+A distancia $6$, $12$, $18$… **todas** las parejas llevan la misma letra de la clave. En las demás, solo las que caen en letras repetidas de la palabra: MOLINO tiene dos O, y a distancias $2$ y $4$ coincide una de cada seis.
+
+### Qué letra se ha sumado
+
+Conocida la longitud $\ell$, repartimos el mensaje en $\ell$ columnas. Cada una es español con una letra fija sumada, $k$. Para encontrarla, se prueban las $27$ y se mide cuánto casa cada una:
+
+$$P(j) = \sum_i q_i \, p_{i - j},$$
+
+donde $q_i$ son las frecuencias de la columna y $p_i$ las del español.
+
+!!!teorema:#casa La letra buena es la que más casa
+   Si la columna tiene justo las frecuencias del español movidas $k$ lugares, el mayor $P(j)$ es el de $j = k$. Ningún otro lo iguala, salvo que mover las frecuencias $k - j$ lugares las deje como estaban.
+
+!!!demo: Demostración
+   Entonces $q_i = p_{i-k}$, y $P(j) = \sum_i p_{i-k}\,p_{i-j}$. Es la suma del [[#coinciden]] con $s = k - j$: no pasa de $I$, y con $j = k$ vale $I$. Por el mismo teorema, solo hay empate si las frecuencias movidas $k - j$ lugares son las mismas.
+
+En lugar de $27^\ell$ claves se prueban $27\,\ell$. Con ocho letras, $216$ en vez de $280\,000$ millones. **El cifrado deja probar cada letra de la clave por separado**, y esa es su perdición.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: romperlo sin mirar
+   ~~~~ Julia live
+   clave = romper(secreto)
+   println("clave: ", clave)
+   println(first(descifrar(secreto, clave), 60))
+   mismo = sum(abs2, ESPAÑOL)
+   @printf("a distancia 6: previsto %.1f %%, contado %.1f %%\n",
+           100mismo, 100coincidencias(secreto, 6))
+   ~~~~
+
+!!!code: Pruébalo: con claves más largas
+   ~~~~ Julia live
+   for palabra in ("SOL", "MOLINO", "CABALLERO",
+                   "ENCANTAMIENTO")
+       hallada = romper(cifrar(claro, palabra))
+       println(rpad(palabra, 15), hallada)
+   end
+   ~~~~
+
+### Romper una hipótesis: que haya bastante texto
+
+El [[#casa]] pide que la columna tenga **justo** las frecuencias del español. Con pocas letras, las frecuencias se parecen poco a las suyas.
+
+!!!code: Pruébalo: mensajes cada vez más cortos
+   Cien mensajes de cada longitud, con la misma clave de seis letras.
+
+   ~~~~ Julia live
+   todo = collect(quijote(120_000))
+   for n in (60, 90, 120, 150, 200, 300)
+       bien = count(1:100) do j
+           trozo = String(todo[1000j:1000j+n-1])
+           romper(cifrar(trozo, "MOLINO")) == "MOLINO"
+       end
+       println(n, " letras, ", n ÷ 6, " por columna: ",
+               "se rompe entero ", bien, " de 100")
+   end
+   ~~~~
+
+Con $10$ letras por columna casi nunca sale. Con $50$, casi siempre. Lo que protege a Ana es **escribir poco** con cada clave, o usar claves muy largas.
+
+### Romper otra: que el mensaje sea de un idioma
+
+Si las letras del mensaje fueran sorteadas, $I = \frac1{27}$. El [[#minimo]] dice que entonces todas las $p_i$ son iguales, y mover las frecuencias no cambia nada. No habría ni barra que sobresalga ni letra que case mejor. Un mensaje sin nada que sobre no da ninguna pista.
+
+Esto junta las dos mitades del libro. Lo que permite comprimir un texto, que sobra, es lo que permite romper su cifrado. Por eso, con un cifrado así, ayuda **comprimir antes de cifrar**. Con los de hoy no hace falta, y puede perjudicar: el tamaño de lo comprimido también dice algo.
+
+## Resultados
+
+| Qué se mide | Idioma | Letras sorteadas |
+|---|---|---|
+| índice de coincidencia | $0.075$ | $0.037$ |
+| coincidencias a distancia múltiplo de $\ell$ | $0.075$ | $0.037$ |
+
+| Para romper una clave de $\ell$ letras | Claves que se prueban |
+|---|---|
+| a ciegas | $27^\ell$ |
+| por columnas | $27\,\ell$ |
+| texto que hace falta | unas $50$ letras por letra de la clave |
+
+## De vuelta a la carta
+
+Eva puede leer la carta si es lo bastante larga: unas $300$ letras para una palabra de seis. No prueba claves enteras. Busca primero la longitud, donde las letras se repiten, y después cada letra por su lado.
+
+Que haya **muchas claves** es necesario, pero no basta. Lo malo de este cifrado no es que tenga pocas, sino que se puede acertar una parte y **notar** que se ha acertado.
+
+## Más allá de una palabra
+
+### Cómo se hizo en su día
+
+El método se publicó en 1863, y lo firmaba Friedrich Kasiski, un militar prusiano. No contaba coincidencias: buscaba trozos repetidos en el mensaje cifrado. Si dos veces «QUE» cae sobre las mismas letras de la clave, sale cifrado igual, y la distancia entre las dos es múltiplo de la longitud. El índice de coincidencia es de William Friedman, sesenta años más tarde [@kahn1996].
+
+### Cuánto texto hace falta como poco
+
+Cuando solo hay un mensaje con sentido compatible con lo cifrado, ya está decidido, aunque nadie sepa encontrarlo. Shannon calculó cuándo pasa. La clave tiene $\ell \log_2 27$ bits de duda. Cada letra que llega quita lo que sobra en el idioma, $\log_2 27 - h$ bits, donde $h$ es la [entropía por letra](../La_Letra_que_Sigue/index.html). Son entre $3$ y $4$ [@shannon1949]. Para seis letras son $28.5$ bits: menos de diez letras de texto. Nuestro método necesita muchas más porque mira cada letra sola, sin atender a las palabras.
+
+### Una clave que no se repita
+
+Si la clave es tan larga como el mensaje, no hay columnas. ¿Se acaba el problema? Solo si se elige bien, y es lo que vemos en [Un secreto perfecto](../Un_Secreto_Perfecto/index.html).
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que las letras de un mensaje cifrado se repiten más a ciertas distancias, y que esas distancias son múltiplos de una.
+
+!!!note: Lo que dio la teoría
+   - **Una medida que no nota el cifrado**: $\sum p_i^2$.
+   - **Por qué delata la longitud**, y por qué la letra buena es la que más casa.
+   - **La causa del fallo**: la clave se puede acertar a trozos.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un cifrado no es bueno por tener muchas claves, sino porque acertar una parte no se note**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-distancia Coincidencias
+   Cuenta cuántas letras de un texto son iguales a la que está `d` lugares más allá. Puede haber Ñ: empieza por `collect(mensaje)`.
+
+   ~~~~ Julia live ejercicio
+   function iguales(mensaje, d)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   iguales("ABCABC", 3) == 3
+   iguales("ABCABC", 1) == 0
+   iguales("AAAA", 1) == 3
+   iguales("AAAA", 4) == 0
+   iguales("CABALLERO", 2) == 1
+   iguales("ÑAÑA", 2) == 2
+   ~~~~
+
+   ~~~~ Julia solucion
+   function iguales(mensaje, d)
+       m = collect(mensaje)
+       return count(m[i] == m[i+d] for i in 1:length(m)-d; init = 0)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-kasiski El método de Kasiski
+   Busca todos los trozos de tres letras que aparecen más de una vez, y devuelve el máximo común divisor de las distancias entre sus apariciones. Si no se repite ninguno, `0`. (`gcd(0, a)` es `a`. Puede haber Ñ: empieza por `collect(cifrado)`.)
+
+   ~~~~ Julia live ejercicio
+   function kasiski(cifrado)
+       return -1   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   kasiski("ABCXYZABC") == 6
+   kasiski("ABCDEFG") == 0
+   kasiski("ABCXABCYYYABC") == 2
+   kasiski("AAAA") == 1
+   kasiski("QUEXXQUEZZZZRSTZZZRST") == 1
+   kasiski("ÑOÑXYZÑOÑ") == 6
+   ~~~~
+
+   ~~~~ Julia solucion
+   function kasiski(cifrado)
+       c = collect(cifrado)
+       n, d = length(c), 0
+       for i in 1:n-2, j in i+1:n-2
+           if c[i:i+2] == c[j:j+2]
+               d = gcd(d, j - i)
+           end
+       end
+       return d
+   end
+   ~~~~
+
+!!!ejercicio:#ej-conocido Si se conoce un trozo
+   Eva sabe que la carta empieza por «QUERIDO…». Dadas dos listas de números, el principio del mensaje y el del cifrado, devuelve los números de la clave **más corta** que las explica. (Es la lista de diferencias, con restos de $27$, sin lo que se repite.)
+
+   ~~~~ Julia live ejercicio
+   function sacar_clave(mensaje, cifrado)
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   sacar_clave([0, 0, 0, 0], [3, 5, 3, 5]) == [3, 5]
+   sacar_clave([1, 2, 3], [2, 3, 4]) == [1]
+   sacar_clave([26, 0, 26, 0, 26], [0, 4, 1, 1, 3]) == [1, 4, 2]
+   sacar_clave([0, 0, 0], [7, 8, 9]) == [7, 8, 9]
+   sacar_clave([0, 0, 0, 0, 0], [1, 1, 2, 1, 1]) == [1, 1, 2]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function sacar_clave(mensaje, cifrado)
+       k = mod.(cifrado .- mensaje, 27)
+       for n in 1:length(k)
+           all(k[i] == k[mod1(i, n)] for i in eachindex(k)) &&
+               return k[1:n]
+       end
+       return k
+   end
+   ~~~~
+
+!!!ejercicio:#ej-dos Cifrar dos veces
+   Ana cifra con SOL y el resultado lo vuelve a cifrar con MESA. Demuestra que es lo mismo que cifrar una vez con una clave de $12$ letras. ¿Hay tantas claves así como palabras de $12$ letras? ¿Qué gana si las dos claves tienen seis letras?
+
+!!!ejercicio:#ej-permuta Cambiar cada letra por otra
+   Otro cifrado antiguo cambia cada letra siempre por otra, según una tabla desordenada. ¿Cuántas tablas hay? ¿Cuánto vale el índice de coincidencia de lo cifrado? ¿Por dónde lo romperías?
+
+!!!ejercicio:#ej-aplanar Aplanar
+   A la E, que sale un $14$ % de las veces, se le dan siete símbolos distintos, y a cada letra, tantos como su porcentaje entre dos, y uno por lo menos. Al cifrar se elige uno al azar. ¿Qué le pasa al índice de coincidencia? ¿Es ya imposible de romper? Piensa en las **parejas** de letras.
+
+## Referencias
+
+<div class="referencias" data-lecturas="kahn1996,shannon1949,katz2020"></div>

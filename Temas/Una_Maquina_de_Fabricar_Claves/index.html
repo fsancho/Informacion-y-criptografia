@@ -1,0 +1,314 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Una máquina de fabricar claves
+
+El cuaderno de un solo uso es perfecto y es incomodísimo: hay que llevar encima tantos números sorteados como letras se vayan a escribir. La tentación es evidente. ¿Y si se lleva solo una clave corta, y una máquina la **estira**? Con veinte bits, un millón. El resultado parece sorteado, y pasa todas las pruebas que se nos ocurran. En este capítulo construimos esa máquina, la rompemos con cuarenta bits, y aclaramos qué quiere decir «parecer sorteado».
+
+## El problema
+
+!!!note: Un cuaderno de bolsillo
+   Ana y Bruno solo pueden acordar veinte bits. Quieren usar de ahí un cuaderno de un millón, los dos el mismo. **¿Hay una manera de estirar una clave corta que siga siendo segura?**
+
+Perfecta no puede ser: lo prohíbe [el precio del secreto](../Un_Secreto_Perfecto/index.html#la_teor%C3%ADa/lo_que_cuesta). Pero quizá baste con que Eva **no pueda notar la diferencia**.
+
+## La idea
+
+:::pieza registro
+
+En cada paso sale el bit de la izquierda, los demás se corren y por la derecha entra la suma, sin llevar, de los que tienen el enganche en rojo. Con cinco casillas, dale a *Seguir*. Prueba luego a quitar y poner enganches, y mira cada cuánto se repite.
+
+!!!observacion: La idea
+   Un aparato con muy poca memoria puede dar una lista **larga** que no se repite. Que no se repita no quiere decir que no se pueda adivinar.
+
+## Experimentar
+
+!!!code: Pruébalo: un millón de bits con veinte
+   ~~~~ Julia live
+   include("Registros.jl")
+   using Printf
+
+   tomas = [3, 20]                       # el bit de hace 3 y el de hace 20
+   semilla = [1,0,1,1,0,0,1,0,1,0,0,0,1,1,1,0,1,0,0,1]
+   s = fabricar(semilla, tomas, 1_000_000)
+   println(join(s[1:60]), "…")
+   println("se repite cada ", periodo(semilla, tomas), " bits")
+   ~~~~
+
+Más de un millón. Pasémosle las pruebas que le pasaríamos a una moneda.
+
+!!!code: Pruébalo: ¿parece una moneda?
+   ~~~~ Julia live
+   n = length(s)
+   @printf("unos: %.4f (de una moneda, 0.5)\n", count(==(1), s) / n)
+   for k in (1, 2, 5, 10)
+       iguales = count(s[i] == s[i+k] for i in 1:n-k) / (n - k)
+       @printf("igual que el de %2d antes: %.4f\n", k, iguales)
+   end
+   grupos = [count(s[i:i+3] == digits(v; base = 2, pad = 4)
+                   for i in 1:n-3) / (n - 3) for v in 0:15]
+   @printf("cada grupo de 4: entre %.4f y %.4f (1/16 = 0.0625)\n",
+           extrema(grupos)...)
+   ~~~~
+
+Con estas cuentas no se distingue. ¿Se puede usar como cuaderno?
+
+## La teoría
+
+### Cuánto dura sin repetirse
+
+!!!def:#registro Registro con realimentación
+   Es una lista de bits en la que, desde el lugar $L$ en adelante,
+   $$s_n = c_1 s_{n-1} + c_2 s_{n-2} + \dots + c_L s_{n-L},$$
+   sumando sin llevar. Los $c_i$, ceros o unos, son las **tomas**, y los $L$ primeros bits, la **semilla**.
+
+!!!teorema:#periodo El período
+   Un registro de longitud $L$ se repite cada $2^L - 1$ bits como mucho. Si $c_L = 1$, vuelve a pasar por su semilla.
+
+!!!demo: Demostración
+   Lo que hará el registro depende solo de sus $L$ últimos bits. Hay $2^L$ listas de $L$ bits, y en cuanto una sale por segunda vez, todo se repite. La de todo ceros solo lleva a sí misma: si aparece, no hay otra. Quedan $2^L - 1$.
+
+   Si $c_L = 1$, también se puede andar hacia atrás: $s_{n-L}$ se despeja de los demás. Cada estado tiene un único anterior, así que la primera repetición no puede ser a mitad de camino: es la semilla.
+
+!!!teorema:#moneda Por qué parece una moneda
+   Si el período es $2^L - 1$, en una vuelta aparece **una vez** cada lista de $L$ bits, menos la de ceros. Hay $2^{L-1}$ unos y $2^{L-1} - 1$ ceros.
+
+!!!demo: Demostración
+   En una vuelta pasa por $2^L - 1$ estados distintos, y ninguno es el de ceros: son todos los demás. El primer bit de cada estado recorre la lista entera, y de las $2^L$ listas de $L$ bits la mitad empieza por $1$.
+
+Con $L = 20$, los grupos de cuatro salen casi por igual **por fuerza**. Contar grupos de hasta veinte bits seguidos no puede descubrir nada. Otra cuenta sí: el bit de hace $3$ más el de hace $20$ da **siempre** el siguiente. Pero hay que saber cuál hacer.
+
+### Y sin embargo
+
+!!!teorema:#dos-l Bastan $2L$ bits
+   Si dos registros, de longitudes $L$ y $L'$, dan los mismos $L + L'$ primeros bits, dan los mismos **para siempre**.
+
+!!!demo: Demostración
+   Sean $s_n = \sum_i c_i s_{n-i}$ y $t_n = \sum_j d_j t_{n-j}$, iguales hasta el lugar anterior a $n$, con $n \ge L + L'$. Vamos a cambiar una por otra:
+   $$s_n = \sum_i c_i\, s_{n-i} = \sum_i c_i\, t_{n-i} = \sum_i c_i \sum_j d_j\, t_{n-i-j}.$$
+   Ahora sumamos en el otro orden, y volvemos a $s$, que en esos lugares es lo mismo:
+   $$= \sum_j d_j \sum_i c_i\, s_{n-j-i} = \sum_j d_j\, s_{n-j} = \sum_j d_j\, t_{n-j} = t_n.$$
+   Coinciden también en $n$, y así en todos.
+
+Es decir: Eva no necesita **el** registro de Ana. Le vale cualquiera de longitud $L$ o menos que explique $2L$ bits seguidos. Y encontrarlo es resolver un sistema de $L$ ecuaciones lineales, o usar un método aún más rápido, el de Berlekamp y Massey: lee la lista bit a bit, y cuando su registro falla, lo arregla sumándole uno que falló antes [@massey1969].
+
+!!!def:#complejidad Complejidad lineal
+   Es la longitud del registro más corto que da una lista. Una lista sorteada de $n$ bits la tiene cerca de $n/2$; la nuestra, de un millón, la tiene de $20$.
+
+### Qué debería querer decir «parecer sorteado»
+
+Una prueba concreta, o cien, no bastan: siempre puede haber otra. La definición buena habla de **todas**.
+
+!!!def:#pseudo Generador pseudoaleatorio
+   Una función que estira claves cortas es un **generador pseudoaleatorio** si ningún programa *rápido* distingue lo que da de una lista sorteada con una ventaja que se note.
+
+!!!teorema:#cifrar-g Un cuaderno fabricado
+   Si el cuaderno sale de un generador pseudoaleatorio, ningún programa rápido saca nada apreciable de ver el cifrado.
+
+!!!demo: Demostración
+   Supongamos que Eva tiene un programa rápido que, viendo el cifrado, acierta algo sobre el mensaje con más frecuencia de la debida. Lo usamos para **probar listas**: ciframos un mensaje con la lista y vemos si Eva acierta. Con una lista sorteada tenemos el cuaderno de un solo uso, y Eva no puede tener ventaja. Con una del generador, la tiene. Así distinguimos las dos, y hemos dicho que no se podía.
+
+Este argumento se repite en toda la criptografía moderna: no demuestra que algo sea seguro, sino que **romperlo sería romper otra cosa**, más sencilla y más estudiada [@katz2020].
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: leerlo todo con ocho letras
+   Ana cifra una carta con su registro. Eva sabe que empieza por «QUERIDOB». Son ocho letras, $40$ bits: justo $2L$.
+
+   ~~~~ Julia live
+   carta = "QUERIDOBRUNOTEESCRIBODESDELAPLAYACONMUCHOVIENTO"
+   bits = a_bits(carta)
+   cifrado = bits .⊻ s[eachindex(bits)]
+   println("cifrado: ", a_letras(cifrado))
+
+   sabido = a_bits("QUERIDOB")
+   trozo = cifrado[1:40] .⊻ sabido           # bits del cuaderno
+   L, halladas = berlekamp_massey(trozo)
+   println("registro de longitud ", L, ", con tomas ", halladas)
+   todo = fabricar(trozo[1:L], halladas, length(bits))
+   println("Eva lee: ", a_letras(cifrado .⊻ todo))
+   ~~~~
+
+!!!code: Pruébalo: ¿y con una letra menos?
+   ~~~~ Julia live
+   for letras in 4:9
+       trozo = s[1:5letras]
+       L, t = berlekamp_massey(trozo)
+       sigue = L > 5letras ? s[1:0] : fabricar(trozo[1:L], t, 500)
+       bien = count(sigue .== s[1:500])
+       println(letras, " letras: longitud ", L, ", acierta ",
+               bien, " de 500")
+   end
+   using Random
+   sorteados = rand(MersenneTwister(1), 0:1, 1000)
+   println("de 1000 sorteados: longitud ",
+           berlekamp_massey(sorteados)[1])
+   ~~~~
+
+### Romper una hipótesis: que solo se sume
+
+La demostración del [[#dos-l]] cambia el orden de dos **sumas**. Si la máquina hace algo que no sea sumar, no vale. Una idea: tres registros, y el primero decide de cuál de los otros dos se toma cada bit.
+
+!!!code: Pruébalo: tres registros mezclados
+   ~~~~ Julia live
+   a = fabricar([1,0,0,1,1,0,1], [1, 7], 2000)
+   b = fabricar([0,1,1,0,0,0,1,0,1], [4, 9], 2000)
+   c = fabricar([1,1,0,0,1,0,0,0,1,0,1], [2, 11], 2000)
+   m = mezclar(a, b, c)
+   println("con 7 + 9 + 11 = 27 bits de clave, longitud ",
+           berlekamp_massey(m)[1])
+   for (nombre, x) in (("a", a), ("b", b), ("c", c))
+       @printf("la mezcla coincide con %s el %.0f %% de las veces\n",
+               nombre, 100count(m .== x) / 2000)
+   end
+   ~~~~
+
+La complejidad lineal ha subido de $27$ a $151$. Pero hay algo peor. La mezcla es igual a $b$ **tres de cada cuatro veces**: siempre que se toma de $b$, y la mitad de las que no. Si Eva conoce las tomas y un trozo del cuaderno, porque sabe un trozo de la carta, puede probar las $2^9$ semillas de $b$ sola y quedarse con la que coincida un $75$ %. Después, las de $c$. Y después, las de $a$. Son unas $2700$ pruebas, no $2^{27}$.
+
+Es el mismo fallo que el de [la clave que se repite](../La_Clave_que_se_Repite/index.html): acertar una parte **se nota**.
+
+### Romper otra: que la clave sea bastante larga
+
+Con veinte bits de clave no hace falta teoría: hay un millón de semillas, y se prueban todas en un momento. La definición habla de programas *rápidos*, y con claves cortas todo es rápido. Hoy se usan de $128$ bits o más. En 1995 se descubrió que un navegador muy popular sorteaba sus claves partiendo de la hora y de un par de números del sistema fáciles de acotar. Las claves parecían de $128$ bits, pero los comienzos posibles eran muchos menos.
+
+## Resultados
+
+| Registro de longitud $L$ | |
+|---|---|
+| lo más que tarda en repetirse | $2^L - 1$ |
+| unos en una vuelta máxima | $2^{L-1}$ |
+| bits que hay que ver para saberlo todo | $2L$ |
+
+| Lista | Complejidad lineal |
+|---|---|
+| un registro de $20$, un millón de bits | $20$ |
+| tres registros mezclados ($7$, $9$ y $11$) | $151$ |
+| $n$ bits sorteados | cerca de $n/2$ |
+
+## De vuelta al cuaderno de bolsillo
+
+Con un registro de veinte bits, **no**: a Eva le basta conocer ocho letras de la carta. Con una máquina mejor, y una clave mucho más larga, creemos que **sí**. Es una creencia. Los cifrados que protegen hoy tus mensajes mezclan sumas con operaciones que no lo son, muchas veces seguidas, y nadie ha sabido distinguirlos del azar en décadas de intentos. Pero ninguno viene con una demostración.
+
+## Más allá de la máquina
+
+### ¿Existen los generadores pseudoaleatorios?
+
+No se sabe. Comprobar que una lista sale de una semilla dada es fácil: se fabrica y se compara. Si todo lo que es fácil de comprobar fuera fácil de encontrar, se encontraría la semilla, y no habría generadores. Así que demostrar que existen es demostrar algo **por lo menos tan difícil** como que P es distinto de NP, la pregunta más famosa de la informática.
+
+### Para qué sirve un registro
+
+Los registros no se tiraron. Son baratísimos y su lista está muy repartida. Se usan para que una señal no lleve rachas largas, para probar circuitos, y en la posición por satélite: cada satélite emite la suya, y el receptor las separa porque unas y otras apenas se parecen.
+
+### Para simular también
+
+Quien simula por ordenador usa listas así todos los días. Allí nadie intenta adivinarlas, y basta con que no estropeen el experimento. Un generador puede ser estupendo para simular y no valer nada para guardar un secreto. El que usa Julia si no se le dice otra cosa es de esos.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que una lista fabricada con veinte bits pasa todas las cuentas que se nos ocurrieron.
+
+!!!note: Lo que dio la teoría
+   - **Por qué las pasa**: por una vuelta completa desfilan todos los grupos.
+   - **Por qué no importa**: con $2L$ bits se sabe el resto.
+   - **Qué hay que pedir**: que falle *cualquier* prueba rápida, no las que uno haya pensado.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **parecer sorteado en las cuentas no es ser imposible de adivinar**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-paso Un paso
+   Dado el estado de un registro (el bit más viejo, primero) y sus tomas (distancias hacia atrás desde el bit nuevo), devuelve el estado siguiente.
+
+   ~~~~ Julia live ejercicio
+   function siguiente(estado, tomas)
+       return estado   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   siguiente([1, 0, 0], [1, 3]) == [0, 0, 1]
+   siguiente([0, 0, 1], [1, 3]) == [0, 1, 1]
+   siguiente([1, 1, 1], [1, 3]) == [1, 1, 0]
+   siguiente([1, 0, 1, 1], [2]) == [0, 1, 1, 1]
+   siguiente([0, 0, 0, 0], [1, 4]) == [0, 0, 0, 0]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function siguiente(estado, tomas)
+       nuevo = sum(estado[end+1-t] for t in tomas) % 2
+       return [estado[2:end]; nuevo]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-tomas Buscar las tomas
+   Sin Berlekamp y Massey: dada una lista de bits y una longitud `L`, prueba todas las combinaciones de tomas y devuelve la lista de las que la explican (cada una, en orden creciente). Bastan `L` pequeñas.
+
+   ~~~~ Julia live ejercicio
+   function explican(s, L)
+       return Vector{Int}[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   explican([1, 0, 0, 1, 1, 1, 0, 1, 0, 0], 3) == [[1, 3]]
+   explican([1, 0, 1, 0, 1, 0], 2) == [[2]]
+   explican([1, 1, 1, 1], 1) == [[1]]
+   explican([1, 0, 0, 1, 1, 1, 0, 1, 0, 0], 2) == []
+   length(explican([1, 1, 1, 1, 1, 1], 3)) == 4
+   ~~~~
+
+   ~~~~ Julia solucion
+   function explican(s, L)
+       buenas = Vector{Int}[]
+       for v in 0:2^L-1
+           t = [j for j in 1:L if v >> (j - 1) & 1 == 1]
+           if all(s[i] == sum(Int[s[i-j] for j in t]) % 2
+                  for i in L+1:length(s))
+               push!(buenas, t)
+           end
+       end
+       return buenas
+   end
+   ~~~~
+
+!!!ejercicio:#ej-racha La racha más larga
+   Escribe la función que da la longitud de la racha más larga de bits iguales. ¿Cuánto vale en una vuelta completa de un registro de período máximo? Compruébalo con `fabricar`, pidiendo $L - 1$ bits de más para no partir ninguna racha.
+
+   ~~~~ Julia live ejercicio
+   function racha(s)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   racha([1, 0, 0, 1]) == 2
+   racha([1, 1, 1]) == 3
+   racha([0]) == 1
+   racha([0, 1, 0, 1, 1, 1, 1, 0, 0]) == 4
+   racha([1, 0, 0, 0]) == 3
+   ~~~~
+
+   ~~~~ Julia solucion
+   function racha(s)
+       mayor = actual = 1
+       for i in 2:length(s)
+           actual = s[i] == s[i-1] ? actual + 1 : 1
+           mayor = max(mayor, actual)
+       end
+       return mayor
+   end
+   ~~~~
+
+!!!ejercicio:#ej-suma-registros Sumar dos registros
+   Se suman, bit a bit, las listas de un registro de longitud $L$ y otro de longitud $L'$. Explica por qué el resultado sale de un registro de longitud $L + L'$ como mucho. (Piensa en los productos de polinomios.) ¿Ayuda sumar registros?
+
+!!!ejercicio:#ej-tres-cuartos Tres de cada cuatro
+   Demuestra que la mezcla de tres registros coincide con $b$ el $75$ % de las veces, suponiendo que los tres dan bits como los de una moneda. Diseña otra mezcla de tres bits que no coincida con ninguno más de la mitad de las veces. ¿Tiene alguna otra pega?
+
+!!!ejercicio:#ej-dos-cartas Dos cartas, una clave
+   Ana usa un generador excelente, pero cifra dos cartas partiendo de la misma clave. ¿Qué puede hacer Eva? ¿Cómo se arregla sin acordar otra clave? (Se puede mandar algo **a la vista**.)
+
+## Referencias
+
+<div class="referencias" data-lecturas="massey1969,katz2020"></div>

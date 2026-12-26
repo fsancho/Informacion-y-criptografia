@@ -1,0 +1,321 @@
+<meta charset="utf-8" lang="es"><script>libroLive = {folder: 'Julia/Librerias'};</script><script src="../../md/tema.js" markdeep="2"></script><plaintext>
+# Una mancha en el código
+
+El cartel de un bar tiene un código QR con la esquina de abajo a la derecha arrancada y una mancha de café. El teléfono lo lee a la primera. Algunos códigos llevan incluso un logotipo **encima**, tapando una parte a propósito. No se adivina lo que falta por el contexto, ni se consulta nada. Se calcula. Y el cálculo empieza con algo que sabe cualquiera: por dos puntos pasa una sola recta.
+
+## El problema
+
+!!!note: Un cuadro con una esquina rota
+   Quieres guardar una lista de números de modo que se pueda recuperar aunque se pierda una parte **cualquiera**. Sabes cuántos se perderán como mucho, pero no cuáles. **¿Cuántos números de más hay que guardar?**
+
+Si se van a perder dos, parece claro que hacen falta, como poco, dos de más. ¿Bastan dos?
+
+## La idea
+
+:::pieza mancha
+
+El mensaje son los tres primeros valores. Con ellos se traza una parábola, y se mandan siete puntos de ella. Borra cuatro, los que quieras: el mensaje sigue ahí. Cambia luego el modo y **falsea** puntos en vez de borrarlos. ¿Cuántos aguanta?
+
+!!!observacion: La idea
+   Tres puntos fijan una parábola. Si se mandan siete, sobran cuatro, y da igual cuáles lleguen: **con tres cualesquiera** se reconstruye todo.
+
+## Experimentar
+
+Con números corrientes los valores crecen y aparecen decimales. Hagamos las cuentas con restos de dividir entre un primo: no hay redondeos y los números no pasan nunca de $p$.
+
+!!!code: Pruébalo: perder cuatro de siete
+   ~~~~ Julia live
+   include("Polinomios.jl")
+   using Random, Printf
+
+   p = 31
+   datos = [19, 15, 11]                      # S, O, L
+   llega = enviar(datos, 7, p)
+   println("se mandan:  ", llega)
+   azar = MersenneTwister(1)
+   for _ in 1:4
+       quedan = sort(randperm(azar, 7)[1:3])
+       println("quedan los de los lugares $quedan → ",
+               interpolar(quedan, llega[quedan], p))
+   end
+   ~~~~
+
+Da igual cuáles queden. ¿Y si no falta ninguno, pero hay algunos **mal** y no se sabe cuáles?
+
+!!!code: Pruébalo: hacer caso a la mayoría
+   Se cambian dos valores. Se prueban todos los grupos de tres y se cuenta qué mensaje da cada uno.
+
+   ~~~~ Julia live
+   function votar(ys, k)
+       votos = Dict{Vector{Int},Int}()
+       n = length(ys)
+       for a in 1:n, b in a+1:n, c in b+1:n
+           tres = [a, b, c]
+           m = interpolar(tres, ys[tres], p)
+           votos[m] = get(votos, m, 0) + 1
+       end
+       return first(sort(collect(votos); by = last, rev = true), k)
+   end
+   mal = copy(llega)
+   mal[2], mal[5] = 10, 20
+   foreach(println, votar(mal, 3))
+   ~~~~
+
+El mensaje bueno saca diez votos, y ningún otro pasa de cuatro. Con dos errores se puede. ¿Por qué siempre? ¿Y con tres?
+
+## La teoría
+
+### Un mundo de restos donde se puede dividir
+
+Interpolar necesita dividir. Con restos, dividir entre $a$ es multiplicar por un número $a^{-1}$ tal que $a \cdot a^{-1} \equiv 1$.
+
+!!!lema:#inverso Con un primo se puede dividir
+   Si $p$ es primo y $a$ no es múltiplo de $p$, existe un único $a^{-1}$ entre $1$ y $p - 1$ con $a \cdot a^{-1} \equiv 1 \pmod p$.
+
+!!!demo: Demostración
+   Multipliquemos $a$ por $1, 2, \dots, p-1$. Ninguno da resto $0$, por el [lema de Euclides](../La_Letra_del_DNI/index.html#la_teor%C3%ADa/restos). Y no hay dos iguales: si $a x \equiv a y$, entonces $p$ divide a $a(x - y)$, luego a $x - y$, y como los dos son menores que $p$, $x = y$. Son $p - 1$ restos distintos entre $1$ y $p - 1$: están todos, también el $1$, y una sola vez.
+
+Un sitio así, donde se suma, se resta, se multiplica y se divide como siempre, se llama **cuerpo**. Este se escribe $\mathbb{Z}_p$.
+
+### Pocos ceros
+
+!!!teorema:#ceros Un polinomio tiene pocos ceros
+   En $\mathbb{Z}_p$, un polinomio de grado $g$ que no sea el cero se anula en $g$ puntos como mucho.
+
+!!!demo: Demostración
+   Si se anula en $r$, se puede dividir entre $x - r$ y el resto es cero: $f(x) = (x - r)\,q(x)$, con $q$ de grado $g - 1$. En cualquier otro cero $s$ de $f$ se tiene $(s - r)\,q(s) \equiv 0$ y, como $s - r \not\equiv 0$, es $q(s) \equiv 0$. Los demás ceros de $f$ lo son de $q$, que tiene uno menos de grado. Repitiendo, llegamos a una constante, que no tiene ninguno.
+
+!!!teorema:#interpola Interpolación de Lagrange
+   Por $k$ puntos con las $x$ distintas pasa **un solo** polinomio de grado menor que $k$.
+
+!!!demo: Demostración
+   *Hay uno.* Para cada punto $i$, el producto de los $\dfrac{x - x_j}{x_i - x_j}$, con $j \ne i$, vale $1$ en $x_i$ y $0$ en los demás. Se multiplica por $y_i$ y se suman todos.
+
+   *Solo uno.* Si hubiera dos, su diferencia tendría grado menor que $k$ y se anularía en $k$ puntos. Por el [[#ceros]], es cero.
+
+### El código
+
+!!!def:#rs Código de Reed y Solomon
+   Los $k$ datos son los coeficientes de un polinomio $f$ de grado menor que $k$. Se mandan sus valores en $n$ puntos distintos, $f(1), f(2), \dots, f(n)$, con $k \le n < p$.
+
+En la figura del principio los datos eran los $k$ primeros valores, y no los coeficientes. Da lo mismo: unos fijan a los otros, y lo que aguanta el código no cambia.
+
+!!!teorema:#distancia-rs Lo que aguanta
+   Dos mensajes distintos dan palabras que se diferencian en $n - k + 1$ lugares o más. Por eso el código recupera:
+   - hasta $n - k$ valores **borrados**;
+   - hasta $\left\lfloor \frac{n-k}{2} \right\rfloor$ valores **falsos**, sin saber cuáles son.
+
+!!!demo: Demostración
+   La diferencia de dos polinomios es un polinomio de grado menor que $k$, y se anula en $k - 1$ puntos como mucho. En los otros $n - k + 1$, por lo menos, los valores no coinciden.
+
+   Si se borran $n - k$, quedan $k$ puntos, que fijan el polinomio. Y con distancia $n - k + 1$ se corrigen $t$ errores cuando $n - k + 1 \ge 2t + 1$, como vimos al [medir códigos](../Encontrar_el_Bit_Estropeado/index.html#la_teor%C3%ADa/estar_lejos).
+
+Un borrado cuesta un número de más. Un error cuesta **dos**: uno para arreglarlo y otro para encontrarlo. En la figura, con tres falsos muchas veces también sale el mensaje bueno, pero es suerte: hay maneras de elegirlos con las que no sale. Con dos está garantizado.
+
+!!!teorema:#singleton No se puede mejor
+   En cualquier código de $n$ símbolos con $k$ datos, hay dos palabras que se diferencian en $n - k + 1$ lugares o menos.
+
+!!!demo: Demostración
+   Tapamos los últimos $n - k + 1$ símbolos. Quedan $k - 1$, y con $k - 1$ símbolos no hay bastantes combinaciones para tantos mensajes como dan $k$. Dos palabras coinciden en lo que se ve, y solo se diferencian en lo tapado.
+
+### Encontrar los errores sin probarlo todo
+
+Votar entre todos los grupos es imposible con un código grande. Hay un truco. Llamemos $E(x)$ a un polinomio que se anula justo en los puntos falsos: $E(x) = (x - e_1) \cdots (x - e_t)$. No lo conocemos. Pero sea cual sea,
+
+$$f(x_i)\, E(x_i) = y_i\, E(x_i) \quad \text{en todos los puntos:}$$
+
+donde $y_i$ es bueno, porque $f(x_i) = y_i$; donde es falso, porque los dos lados son cero.
+
+!!!teorema:#welch Berlekamp y Welch
+   Sean $N$, de grado menor que $k + t$, y $E \neq 0$, de grado $t$ como mucho, tales que $N(x_i) = y_i E(x_i)$ en los $n$ puntos. Si $n \ge k + 2t$ y hay $t$ falsos como mucho, entonces $N = f \cdot E$.
+
+!!!demo: Demostración
+   En los puntos buenos, que son $n - t$ o más, $N(x_i) - f(x_i) E(x_i) = 0$. Ese polinomio tiene grado menor que $k + t$, y $k + t \le n - t$. Tiene más ceros de los que puede: es el cero.
+
+Las condiciones $N(x_i) = y_i E(x_i)$ son **ecuaciones lineales** en los coeficientes de $N$ y de $E$. Se resuelven como un sistema corriente, y dividiendo $N$ entre $E$ aparece el mensaje.
+
+## Verificar
+
+### Lo que la teoría predice
+
+!!!code: Pruébalo: un mensaje largo, con muchos errores
+   Veinte letras en cuarenta números. Se falsean diez.
+
+   ~~~~ Julia live
+   include("Letras.jl")
+   p = 41
+   frase = "ENUNLUGARDELAMANCHAD"
+   ys = enviar(numeros(frase), 40, p)
+   rotos = randperm(azar, 40)[1:10]
+   for i in rotos
+       ys[i] = mod(ys[i] + rand(azar, 1:p-1), p)
+   end
+   println("errores en ", sort(rotos))
+   println(texto(corregir(1:40, ys, 20, p)))
+   ~~~~
+
+Votar habría sido mirar $\binom{40}{20}$ grupos, unos $138\,000$ millones.
+
+!!!code: Pruébalo: hasta dónde aguanta
+   ~~~~ Julia live
+   function aciertos(fallos; veces = 200)
+       return count(1:veces) do _
+           m = rand(azar, 0:p-1, 20)
+           ys = enviar(m, 40, p)
+           for i in randperm(azar, 40)[1:fallos]
+               ys[i] = mod(ys[i] + rand(azar, 1:p-1), p)
+           end
+           corregir(1:40, ys, 20, p) == m
+       end
+   end
+   for f in (5, 9, 10, 11, 12)
+       println("$f errores: se recuperan ", aciertos(f), " de 200")
+   end
+   ~~~~
+
+Hasta diez, siempre. Con once, nunca. Pocas veces una frontera es tan limpia.
+
+### Romper una hipótesis: que el divisor sea primo
+
+!!!code: Pruébalo: ceros de más
+   ~~~~ Julia live
+   for m in (7, 8, 24)
+       ceros = [x for x in 0:m-1 if mod(x^2 - 1, m) == 0]
+       println("x² − 1 se anula, con restos de $m, en ", ceros)
+   end
+   println("inverso de 3 con restos de 7: ", invmod(3, 7))
+   println("los que tienen inverso con 8: ",
+           [x for x in 1:7 if gcd(x, 8) == 1])
+   ~~~~
+
+Con restos de $8$, una ecuación de grado dos tiene **cuatro** soluciones. En la demostración del [[#ceros]] falla el paso de «si un producto es cero, uno de los dos lo es». Y sin pocos ceros no hay distancia.
+
+### Romper otra: más errores de la cuenta
+
+Con once errores de cuarenta, el sistema no tiene solución, o la división no sale exacta, y el programa contesta `nothing`. Casi siempre **se da cuenta** de que no puede. Es una buena propiedad: quien recibe puede pedir el mensaje otra vez. Pero solo es casi siempre: puede haber otro mensaje a distancia diez de lo que llegó.
+
+## Resultados
+
+| Qué ocurre | Cuánto se aguanta con $n$ valores y $k$ datos |
+|---|---|
+| se pierden valores, y se ve cuáles | $n - k$ |
+| llegan valores falsos | $\lfloor (n - k)/2 \rfloor$ |
+| $b$ perdidos y $f$ falsos, a la vez | mientras $b + 2f \le n - k$ |
+| ¿hay algo mejor? | no, con ninguna otra manera de codificar |
+
+## De vuelta a la esquina rota
+
+Para poder perder dos números **cualesquiera** basta guardar dos de más. No se puede con menos, y con dos se puede. Un código QR hace esto con grupos de ocho cuadritos, y tiene cuatro niveles: en el más alto se recupera aunque esté mal cerca del $30$ % de los grupos. Por eso cabe un logotipo.
+
+En un QR no se sabe de antemano cuáles se han perdido, porque una mancha se lee como cuadritos blancos o negros. Son errores, no borrados, y cuestan el doble. Y las otras tres esquinas sí hacen falta: llevan los cuadros con los que el teléfono encuentra el código.
+
+Hay algo en lo que no hemos reparado. Con **menos** de $k$ puntos no se sabe nada de lo que vale el polinomio en cualquier otro sitio: todos los valores siguen siendo igual de posibles. Aquí es un defecto. En [Que hagan falta tres](../Que_Hagan_Falta_Tres/index.html) será justo lo que se busca.
+
+## Más allá de una mancha
+
+### Bytes en vez de restos de un primo
+
+Los ordenadores guardan los datos en bytes, de $0$ a $255$, y $256$ no es primo. Existe un cuerpo con $256$ elementos, pero no es el de los restos de $256$: se suma sin llevar, y se multiplica como polinomios de ceros y unos. Lo usan los QR, los discos y las sondas. Todo lo de este capítulo vale ahí sin cambiar una palabra, porque solo hemos usado que se puede dividir.
+
+### Discos que fallan
+
+Los grandes centros de datos no guardan tres copias de todo: guardan cada fichero en trozos y añaden unos cuantos de más, calculados así. Pueden fallar varios discos a la vez, los que sean, gastando mucho menos que con copias.
+
+## Qué ganamos
+
+!!!note: Lo que dio el experimento
+   Que da igual **qué** parte se pierda, y que el mensaje bueno gana la votación.
+
+!!!note: Lo que dio la teoría
+   - **Un mundo de cuentas exactas**, los restos de un primo.
+   - **La razón de todo**: un polinomio corto tiene pocos ceros.
+   - **Un código que no se puede mejorar**, y una manera rápida de leerlo.
+
+Si de este capítulo recuerdas una sola cosa, que sea esta: **un polinomio corto queda fijado por unos pocos puntos cualesquiera, y los demás sobran**.
+
+## Ejercicios
+
+!!!ejercicio:#ej-recta La recta que falta
+   Con restos de `p`, dados dos puntos `(x1, y1)` y `(x2, y2)` con las `x` distintas, calcula el valor de la recta en `x`. (`invmod(a, p)` da el inverso.)
+
+   ~~~~ Julia live ejercicio
+   function en_la_recta(x1, y1, x2, y2, x, p)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   en_la_recta(1, 3, 2, 5, 3, 11) == 7
+   en_la_recta(1, 3, 2, 5, 0, 11) == 1
+   en_la_recta(1, 5, 4, 2, 1, 7) == 5
+   en_la_recta(5, 1, 2, 6, 3, 7) == 2
+   all(en_la_recta(1, mod(3 + 4, 13), 6, mod(18 + 4, 13), x, 13) == mod(3x + 4, 13) for x in 0:12)
+   ~~~~
+
+   ~~~~ Julia solucion
+   function en_la_recta(x1, y1, x2, y2, x, p)
+       pendiente = (y2 - y1) * invmod(mod(x2 - x1, p), p)
+       return mod(y1 + pendiente * (x - x1), p)
+   end
+   ~~~~
+
+!!!ejercicio:#ej-inverso El inverso, buscándolo
+   Escribe el inverso de `a` con restos de `m`, sin usar `invmod`. Si no tiene, devuelve `0`.
+
+   ~~~~ Julia live ejercicio
+   function mi_inverso(a, m)
+       return 0   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   mi_inverso(3, 7) == 5
+   mi_inverso(1, 2) == 1
+   mi_inverso(4, 8) == 0
+   mi_inverso(-1, 5) == 4
+   count(mi_inverso(a, 12) != 0 for a in 1:11) == 4
+   ~~~~
+
+   ~~~~ Julia solucion
+   function mi_inverso(a, m)
+       for x in 1:m-1
+           mod(a * x, m) == 1 && return x
+       end
+       return 0
+   end
+   ~~~~
+
+!!!ejercicio:#ej-disco Un disco menos
+   La versión más corta de todo esto: varios discos con números de $0$ a $255$, y uno más que guarda la suma sin llevar (`xor`) de los demás. Recibes las listas de todos los discos, con `nothing` en el que se ha roto. Devuelve lo que había en él.
+
+   ~~~~ Julia live ejercicio
+   function reconstruir(discos)
+       return Int[]   # tu código
+   end
+   ~~~~
+
+   ~~~~ Julia pruebas
+   reconstruir([[1, 2], [4, 8], nothing]) == [5, 10]
+   reconstruir([[1, 2], nothing, [5, 10]]) == [4, 8]
+   reconstruir([nothing, [255], [255], [7]]) == [7]
+   ~~~~
+
+   ~~~~ Julia solucion
+   function reconstruir(discos)
+       vivos = [d for d in discos if d !== nothing]
+       return [reduce(xor, d[i] for d in vivos) for i in eachindex(vivos[1])]
+   end
+   ~~~~
+
+!!!ejercicio:#ej-mezcla Borrados y errores
+   Demuestra que se recupera el mensaje con $b$ valores borrados y $f$ falsos si $b + 2f \le n - k$. (Quita los borrados: ¿qué código queda?)
+
+!!!ejercicio:#ej-tres Tres errores no
+   Con $k = 3$ y $n = 7$, encuentra dos mensajes y una lista de siete valores que esté a distancia $2$ de uno y a $3$ del otro. ¿Qué leerá quien la reciba si se mandó el segundo?
+
+!!!ejercicio:#ej-ocho Demasiados ceros
+   ¿Cuántas soluciones tiene $x^2 \equiv 1$ con restos de un producto de dos primos distintos e impares? Pruébalo con $15$, $21$ y $35$. (En [Un candado abierto](../Un_Candado_Abierto/index.html) volverán a aparecer.)
+
+## Referencias
+
+<div class="referencias" data-lecturas="reed1960,mackay2003,hoffstein2014"></div>
